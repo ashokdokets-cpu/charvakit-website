@@ -22459,30 +22459,81 @@ async def college_admin_dashboard(request: Request):
 
     conn = db.get_connection()
     cur = conn.cursor()
+    # Initialize before try so they're accessible after finally
+    students_list = []
+    student_count = 0
+
     try:
         cur.execute("SELECT COUNT(*) FROM charvak_students WHERE college_slug = %s", (college["slug"],))
         student_count = cur.fetchone()[0]
+
+        # SESSION 124.2: Fetch actual students with template-compatible field names
+        cur.execute("""
+            SELECT 
+                s.student_id, s.name, s.email, s.enrollment_year, s.status,
+                COALESCE(COUNT(DISTINCT c.cert_id), 0) AS assessment_count,
+                COALESCE(AVG(c.score)::int, 0) AS avg_score,
+                COALESCE(COUNT(DISTINCT c.cert_id), 0) AS certificate_count
+            FROM charvak_students s
+            LEFT JOIN charvak_career_certifications c ON c.student_id = s.student_id
+            WHERE s.college_slug = %s
+            GROUP BY s.student_id, s.name, s.email, s.enrollment_year, s.status, s.created_at
+            ORDER BY s.created_at DESC
+            LIMIT 50
+        """, (college["slug"],))
+        students_rows = cur.fetchall()
+        students_list = [
+            {
+                "student_id": r[0],
+                "name": r[1] or "Unnamed Student",
+                "email": r[2],
+                "enrollment_year": r[3],
+                "status": r[4] or "active",
+                "assessment_count": r[5],
+                "avg_score": r[6],
+                "certificate_count": r[7],
+            }
+            for r in students_rows
+        ]
     finally:
         cur.close()
         conn.close()
 
-        # SESSION 123-B: Use the polished college-dashboard.html template
+    # SESSION 124.2: Pull actual seat limit from subscription
+    from college_subscription_engine import college_subscription_engine
+    subscription = college_subscription_engine.get_active_subscription(college["slug"])
+    seat_usage = college_subscription_engine.get_seat_usage(college["slug"])
+
+    # Derive student_limit from subscription, or fall back to 25 (pilot minimum) if no sub
+    if subscription.get("has_subscription"):
+        student_limit = subscription["seats"]
+        plan_label = subscription["plan"].title() + " Plan"
+        has_active_sub = True
+    else:
+        student_limit = 25  # Pilot minimum — "you can enroll up to this many as a free trial"
+        plan_label = "No Active Plan"
+        has_active_sub = False
+
+    college["student_limit"] = student_limit
+
     stats = {
         "total_students": student_count,
         "assessments_completed": 0,
         "certificates_issued": 0,
         "placement_matches": 0,
+        "student_limit": student_limit,
     }
-
-    # Ensure college dict has student_limit (fallback to 100 for pilot)
-    if "student_limit" not in college:
-        college["student_limit"] = college.get("max_students", 100)
 
     return templates.TemplateResponse("college-dashboard.html", {
         "request": request,
         "college": college,
         "admin": admin,
         "stats": stats,
+        "subscription": subscription,
+        "seat_usage": seat_usage,
+        "has_active_subscription": has_active_sub,
+        "plan_label": plan_label,
+        "students": students_list,
     })
 
 
@@ -23112,3 +23163,144 @@ async def razorpay_webhook(request: Request):
     # For now, log only. Future: handle subscription.charged, subscription.cancelled
     # to auto-renew or auto-expire Pro.
     return JSONResponse({"status": "success", "event": event_type})
+
+
+# ============================================================
+# SESSION 124.2: COLLEGE PILOT SUBSCRIPTION ROUTES
+# ============================================================
+
+@app.get("/college/admin/upgrade", response_class=HTMLResponse)
+async def college_admin_upgrade_page(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from college_subscription_engine import (
+        college_subscription_engine, PRICE_PER_STUDENT_PAISE,
+        MIN_SEATS, MAX_SEATS, SEMESTER_MONTHS
+    )
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    subscription = college_subscription_engine.get_active_subscription(college["slug"])
+    seat_usage = college_subscription_engine.get_seat_usage(college["slug"])
+
+    return templates.TemplateResponse("college-upgrade.html", {
+        "request": request,
+        "college": college,
+        "admin": admin,
+        "subscription": subscription,
+        "seat_usage": seat_usage,
+        "price_per_student_rupees": PRICE_PER_STUDENT_PAISE // 100,
+        "min_seats": MIN_SEATS,
+        "max_seats": MAX_SEATS,
+        "semester_months": SEMESTER_MONTHS,
+    })
+
+
+@app.post("/api/college/subscription/create-order")
+async def api_college_create_order(request: Request):
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    from college_subscription_engine import college_subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return JSONResponse({"status": "error", "message": "no_college"}, status_code=400)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin["college_slug"] != college["slug"]:
+        return JSONResponse({"status": "error", "message": "not_admin"}, status_code=401)
+
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "invalid_body"}, status_code=400)
+
+    seats = int(data.get("seats", 0))
+    billing_email = (data.get("billing_email") or admin["email"]).strip().lower()
+    gstin = (data.get("gstin") or "").strip()
+
+    result = college_subscription_engine.create_pilot_order(
+        college_slug=college["slug"],
+        seats=seats,
+        billing_email=billing_email,
+        gstin=gstin,
+    )
+    return JSONResponse(result)
+
+
+@app.post("/api/college/subscription/verify")
+async def api_college_verify_payment(request: Request):
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    from college_subscription_engine import college_subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return JSONResponse({"status": "error", "message": "no_college"}, status_code=400)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin["college_slug"] != college["slug"]:
+        return JSONResponse({"status": "error", "message": "not_admin"}, status_code=401)
+
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "invalid_body"}, status_code=400)
+
+    order_id = data.get("razorpay_order_id", "")
+    payment_id = data.get("razorpay_payment_id", "")
+    signature = data.get("razorpay_signature", "")
+    seats = int(data.get("seats", 0))
+    billing_email = data.get("billing_email", "")
+    gstin = data.get("gstin", "")
+
+    if not all([order_id, payment_id, signature, seats]):
+        return JSONResponse({"status": "error", "message": "missing_fields"}, status_code=400)
+
+    verify = college_subscription_engine.verify_payment(order_id, payment_id, signature)
+    if verify.get("status") != "success":
+        return JSONResponse({"status": "error", "message": "invalid_signature"}, status_code=400)
+
+    result = college_subscription_engine.activate_pilot(
+        college_slug=college["slug"],
+        seats=seats,
+        razorpay_order_id=order_id,
+        razorpay_payment_id=payment_id,
+        billing_email=billing_email,
+        gstin=gstin,
+    )
+    return JSONResponse(result)
+
+
+@app.get("/college/admin/billing", response_class=HTMLResponse)
+async def college_admin_billing_page(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from college_subscription_engine import college_subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    subscription = college_subscription_engine.get_active_subscription(college["slug"])
+    seat_usage = college_subscription_engine.get_seat_usage(college["slug"])
+    invoices = college_subscription_engine.get_college_invoices(college["slug"])
+
+    return templates.TemplateResponse("college-billing.html", {
+        "request": request,
+        "college": college,
+        "admin": admin,
+        "subscription": subscription,
+        "seat_usage": seat_usage,
+        "invoices": invoices,
+    })

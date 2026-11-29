@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}College Billing — {{ college.name }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1" style="color:{{ college.primary_color }};font-weight:800;">College Billing</h1>
+      <p class="text-muted mb-0">{{ college.name }}</p>
+    </div>
+    <div>
+      <a href="/college/admin/upgrade" class="btn btn-sm btn-outline-primary me-2">Plans / Upgrade</a>
+      <a href="/college/admin/dashboard" class="btn btn-sm btn-outline-secondary me-2">Dashboard</a>
+      <a href="/college/logout" class="btn btn-sm btn-outline-danger">Log Out</a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Current Subscription</h5>
+      {% if subscription.has_subscription %}
+      <div class="alert alert-success mb-0">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <strong>✅ {{ subscription.plan|title }} Plan</strong> — {{ subscription.seats }} seats
+            <br><span class="small">
+              Started {{ subscription.started_at.strftime('%b %d, %Y') if subscription.started_at else '' }}
+              · Expires {{ subscription.expires_at.strftime('%b %d, %Y') if subscription.expires_at else '' }}
+              · {{ seat_usage.students_enrolled }} of {{ subscription.seats }} seats used
+            </span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="alert alert-secondary mb-0">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <strong>No active subscription</strong><br>
+            <span class="small">Activate the Pilot Plan to onboard students</span>
+          </div>
+          <a href="/college/admin/upgrade" class="btn btn-sm btn-primary">View Plans</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Invoice History</h5>
+      {% if invoices %}
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Description</th>
+              <th class="text-end">Seats</th>
+              <th class="text-end">Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for inv in invoices %}
+            <tr>
+              <td><code class="small">{{ inv.invoice_id }}</code></td>
+              <td class="small">{{ inv.invoice_date.strftime('%b %d, %Y') if inv.invoice_date else '' }}</td>
+              <td>{{ inv.description }}</td>
+              <td class="text-end">{{ inv.seats }}</td>
+              <td class="text-end">₹{{ "{:,.2f}".format(inv.amount_paise / 100) }}</td>
+              <td><span class="badge bg-success">{{ inv.status }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">No invoices yet. Activate a subscription to start.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

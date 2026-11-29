@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Upgrade College — {{ college.name }}{% endblock %}
+{% block content %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<div class="container py-4" style="max-width: 1100px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1" style="color:{{ college.primary_color }};font-weight:800;">Activate Pilot Plan</h1>
+      <p class="text-muted mb-0">{{ college.name }} · {{ seat_usage.students_enrolled }} students enrolled</p>
+    </div>
+    <div>
+      <a href="/college/admin/dashboard" class="btn btn-sm btn-outline-secondary me-2">← Dashboard</a>
+      <a href="/college/admin/billing" class="btn btn-sm btn-outline-primary me-2">Billing</a>
+      <a href="/college/logout" class="btn btn-sm btn-outline-danger">Log Out</a>
+    </div>
+  </div>
+
+  {% if subscription.has_subscription %}
+  <div class="alert alert-success mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <strong>✅ Pilot Plan Active</strong> — {{ subscription.seats }} seats
+        <br><span class="small">Started {{ subscription.started_at.strftime('%b %d, %Y') if subscription.started_at else '' }}
+          · Expires {{ subscription.expires_at.strftime('%b %d, %Y') if subscription.expires_at else '' }}
+          · {{ seat_usage.students_enrolled }} of {{ subscription.seats }} seats used</span>
+      </div>
+      <a href="/college/admin/billing" class="btn btn-outline-success">View Invoice</a>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if request.query_params.get('success') %}
+  <div class="alert alert-success mb-4">
+    <strong>🎉 Pilot Plan Activated!</strong> You can now onboard up to {{ seat_usage.seats_purchased }} students.
+  </div>
+  {% endif %}
+
+  {% if request.query_params.get('error') %}
+  <div class="alert alert-danger mb-4">
+    <strong>❌ Payment failed.</strong> Please try again or contact support.
+  </div>
+  {% endif %}
+
+  <!-- Hero: Pricing -->
+  <div class="card border-0 shadow-sm mb-4" style="background:{{ college.primary_color }};color:white;">
+    <div class="card-body p-5 text-center">
+      <h2 class="h4 mb-2" style="opacity:0.9;">Charvak Pilot Plan</h2>
+      <div class="display-3 fw-bold mb-1">₹{{ price_per_student_rupees }}</div>
+      <p class="mb-0" style="opacity:0.85;">per student · per semester · {{ semester_months }} months</p>
+    </div>
+  </div>
+
+  <!-- Seats Calculator -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">How many students?</h5>
+      <p class="text-muted mb-3">Minimum {{ min_seats }} · Maximum {{ max_seats }} (contact us for larger)</p>
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        {% for n in [25, 50, 100, 200, 500] %}
+        <button type="button" class="btn btn-outline-secondary" onclick="setSeats({{ n }})">{{ n }} students</button>
+        {% endfor %}
+      </div>
+      <div class="row g-3 align-items-center">
+        <div class="col-md-4">
+          <label class="form-label fw-bold small text-uppercase">Custom number</label>
+          <input type="number" id="seatsInput" class="form-control" value="100" min="{{ min_seats }}" max="{{ max_seats }}" oninput="updateTotal()">
+        </div>
+        <div class="col-md-8">
+          <div class="alert alert-info mb-0">
+            <strong>Total:</strong> <span id="totalCost" style="font-size:1.4rem;color:{{ college.primary_color }};font-weight:800;">₹49,900</span>
+            <span class="text-muted">for the semester ({{ semester_months }} months)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100 p-4">
+        <h5 class="fw-bold mb-3">What's included</h5>
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2">✅ AI assessments across 106+ roles</li>
+          <li class="mb-2">✅ Verified cryptographic certificates</li>
+          <li class="mb-2">✅ Job Hunter (579+ India jobs)</li>
+          <li class="mb-2">✅ AI Application Kit (unlimited for students)</li>
+          <li class="mb-2">✅ Saved jobs + application tracker</li>
+          <li class="mb-2">✅ Follow-up reminders (Day 3/7/14)</li>
+          <li class="mb-2">✅ Admin analytics dashboard</li>
+          <li class="mb-2">✅ Bulk CSV student upload</li>
+          <li class="mb-2">✅ Priority email support</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100 p-4">
+        <h5 class="fw-bold mb-3">Billing details</h5>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Billing Email</label>
+          <input type="email" id="billingEmail" class="form-control" value="{{ admin.email }}" placeholder="accounts@{{ college.slug }}.ac.in">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">GSTIN (optional)</label>
+          <input type="text" id="gstin" class="form-control" placeholder="22AAAAA0000A1Z5">
+        </div>
+        <p class="text-muted small mb-0">Invoice will be emailed to this address. GST-compliant receipt included.</p>
+      </div>
+    </div>
+  </div>
+
+  {% if not subscription.has_subscription %}
+  <div class="text-center">
+    <button id="activateBtn" class="btn btn-lg btn-success px-5 py-3 fw-bold" onclick="startCollegeCheckout()" style="font-size:1.2rem;">
+      Activate Pilot Plan — <span id="btnTotal">₹49,900</span>
+    </button>
+    <p class="text-muted small mt-2 mb-0">Secure payment via Razorpay · Card, UPI, Netbanking, Wallet</p>
+  </div>
+  {% else %}
+  <div class="text-center">
+    <p class="text-muted">Already subscribed. View <a href="/college/admin/billing">invoices</a> or contact support for additional seats.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+const PRICE_PER_STUDENT = {{ price_per_student_rupees }};
+const MIN_SEATS = {{ min_seats }};
+
+function setSeats(n) {
+  document.getElementById('seatsInput').value = n;
+  updateTotal();
+}
+
+function updateTotal() {
+  const seats = parseInt(document.getElementById('seatsInput').value) || 0;
+  const total = seats * PRICE_PER_STUDENT;
+  const formatted = '₹' + total.toLocaleString('en-IN');
+  document.getElementById('totalCost').textContent = formatted;
+  document.getElementById('btnTotal').textContent = formatted;
+}
+
+async function startCollegeCheckout() {
+  const btn = document.getElementById('activateBtn');
+  const seats = parseInt(document.getElementById('seatsInput').value) || 0;
+  const billingEmail = document.getElementById('billingEmail').value.trim();
+  const gstin = document.getElementById('gstin').value.trim();
+
+  if (seats < MIN_SEATS) {
+    alert(`Minimum ${MIN_SEATS} students required`);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating order...';
+
+  try {
+    const orderRes = await fetch('/api/college/subscription/create-order', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({seats, billing_email: billingEmail, gstin}),
+    });
+    const orderData = await orderRes.json();
+    if (orderData.status !== 'success') throw new Error(orderData.message || 'Order failed');
+
+    const options = {
+      key: orderData.key_id,
+      amount: orderData.amount,
+      currency: orderData.currency,
+      name: 'Charvak IT Consulting',
+      description: `College Pilot Plan — ${seats} students × ₹${PRICE_PER_STUDENT}`,
+      order_id: orderData.order_id,
+      handler: async function(response) {
+        btn.textContent = 'Verifying...';
+        const verifyRes = await fetch('/api/college/subscription/verify', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            seats: seats,
+            billing_email: billingEmail,
+            gstin: gstin,
+          }),
+        });
+        const verifyData = await verifyRes.json();
+        if (verifyData.status === 'success') {
+          window.location.href = '/college/admin/upgrade?success=1';
+        } else {
+          window.location.href = '/college/admin/upgrade?error=verify_failed';
+        }
+      },
+      prefill: {email: billingEmail},
+      theme: {color: "{{ college.primary_color }}"},
+      modal: {ondismiss: function() {
+        btn.disabled = false;
+        updateTotal();
+        btn.textContent = 'Activate Pilot Plan — ' + document.getElementById('btnTotal').textContent;
+      }}
+    };
+    new Razorpay(options).open();
+  } catch(err) {
+    console.error(err);
+    alert('Checkout failed: ' + err.message);
+    btn.disabled = false;
+    updateTotal();
+  }
+}
+
+updateTotal();
+</script>
+{% endblock %}
