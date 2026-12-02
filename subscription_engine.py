@@ -260,4 +260,114 @@ class SubscriptionEngine:
             conn.close()
 
 
+    def get_feature(self, feature_key: str) -> dict:
+        """Get feature definition."""
+        conn = db.get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("""
+                SELECT feature_key, feature_name, description, is_pro_only, free_tier_limit
+                FROM charvak_pro_features
+                WHERE feature_key = %s
+            """, (feature_key,))
+            row = cur.fetchone()
+            if row:
+                return {
+                    "feature_key": row[0],
+                    "feature_name": row[1],
+                    "description": row[2],
+                    "is_pro_only": row[3],
+                    "free_tier_limit": row[4],
+                }
+            return None
+        finally:
+            cur.close()
+            conn.close()
+
+    def check_feature_access(self, student_id: str, feature_key: str) -> dict:
+        """Check if a student can use a feature. Returns {allowed, is_pro, usage, limit, reason}."""
+        # Get feature config
+        feature = self.get_feature(feature_key)
+        if not feature:
+            return {"allowed": False, "reason": "unknown_feature"}
+
+        # Pro users get unlimited access
+        pro = self.get_pro_status(student_id)
+        if pro["is_pro"]:
+            return {
+                "allowed": True,
+                "is_pro": True,
+                "reason": "pro",
+                "usage": None,
+                "limit": None,
+            }
+
+        # Free users: check if feature is free-unlimited
+        if not feature["is_pro_only"] and feature["free_tier_limit"] is None:
+            return {
+                "allowed": True,
+                "is_pro": False,
+                "reason": "free_unlimited",
+                "usage": None,
+                "limit": None,
+            }
+
+        # Free users: pro-only feature = blocked
+        if feature["is_pro_only"] and feature["free_tier_limit"] is None:
+            return {
+                "allowed": False,
+                "is_pro": False,
+                "reason": "pro_required",
+                "usage": None,
+                "limit": None,
+            }
+
+        # Free users: free-tier limit exists, check usage
+        period_start, period_end = self.get_current_period()
+        conn = db.get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("""
+                SELECT count FROM charvak_pro_usage
+                WHERE student_id = %s AND feature = %s AND period_start = %s
+            """, (student_id, feature_key, period_start))
+            row = cur.fetchone()
+            used = row[0] if row else 0
+
+            return {
+                "allowed": used < feature["free_tier_limit"],
+                "is_pro": False,
+                "reason": "free_limited",
+                "usage": used,
+                "limit": feature["free_tier_limit"],
+                "remaining": max(0, feature["free_tier_limit"] - used),
+            }
+        finally:
+            cur.close()
+            conn.close()
+
+    def increment_feature_usage(self, student_id: str, feature_key: str) -> bool:
+        """Increment usage for a feature (called when feature is used)."""
+        period_start, period_end = self.get_current_period()
+        conn = db.get_connection()
+        cur = conn.cursor()
+        try:
+            usage_id = f"USG-{secrets.token_hex(6).upper()}"
+            cur.execute("""
+                INSERT INTO charvak_pro_usage (usage_id, student_id, feature, count, period_start, period_end)
+                VALUES (%s, %s, %s, 1, %s, %s)
+                ON CONFLICT (student_id, feature, period_start)
+                DO UPDATE SET count = charvak_pro_usage.count + 1
+            """, (usage_id, student_id, feature_key, period_start, period_end))
+            conn.commit()
+            return True
+        except Exception as e:
+            conn.rollback()
+            logger.error(f"Failed to increment usage: {e}")
+            return False
+        finally:
+            cur.close()
+            conn.close()
+
+
 subscription_engine = SubscriptionEngine()

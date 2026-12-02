@@ -142,8 +142,10 @@
                 </span>
               </td>
               <td>
-                <div class="d-flex gap-1">
+                <div class="d-flex gap-1 flex-wrap">
                   <a href="/job-hunter/kit/{{ j.job_id }}" class="btn btn-sm btn-outline-primary">View</a>
+                  <a href="/job-hunter/analytics/{{ j.job_id }}" class="btn btn-sm btn-outline-info" title="Pro: Skill breakdown">📊</a>
+                  <a href="/student/resume-tailor/{{ j.job_id }}" class="btn btn-sm btn-outline-success" title="Pro: Tailor resume">✨</a>
                   {% if j.job_id in saved_job_ids %}
                     <form action="/job-hunter/unsave/{{ j.job_id }}" method="post" style="display:inline;">
                       <button type="submit" class="btn btn-sm btn-warning" title="Saved">★</button>

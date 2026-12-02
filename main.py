@@ -22755,12 +22755,11 @@ async def job_hunter_kit(request: Request, job_id: str):
     if not student or student["college_slug"] != college["slug"]:
         return RedirectResponse("/college/login", 302)
 
-    # SESSION 124.1: Check free-tier limit BEFORE generating kit
+    # SESSION 124.3: Check feature access using generic gating
     from subscription_engine import subscription_engine
-    kit_limit = subscription_engine.check_kit_limit(student["student_id"])
-    if not kit_limit["allowed"]:
-        # Free user has used all 3 kits this month
-        return RedirectResponse("/student/upgrade?limit_hit=1", 302)
+    access = subscription_engine.check_feature_access(student["student_id"], "application_kit")
+    if not access["allowed"]:
+        return RedirectResponse("/student/upgrade?feature=application_kit", 302)
 
     # 1. Fetch job details
     conn = db.get_connection()
@@ -22789,8 +22788,8 @@ async def job_hunter_kit(request: Request, job_id: str):
         cur.close()
         conn.close()
 
-    # SESSION 124.1: Track usage (free users count toward limit)
-    subscription_engine.increment_kit_usage(student["student_id"])
+    # SESSION 124.3: Track usage via generic incrementer
+    subscription_engine.increment_feature_usage(student["student_id"], "application_kit")
 
     # 3. Generate Kit (Mocked slightly for speed - in real prod, you would cache this)
     kit = application_kit_engine.generate_kit(
@@ -23303,4 +23302,236 @@ async def college_admin_billing_page(request: Request):
         "subscription": subscription,
         "seat_usage": seat_usage,
         "invoices": invoices,
+    })
+
+
+# ============================================================
+# SESSION 124.3: ADVANCED MATCH ANALYTICS (PRO)
+# ============================================================
+
+@app.get("/job-hunter/analytics/{job_id}", response_class=HTMLResponse)
+async def job_hunter_advanced_analytics(request: Request, job_id: str):
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    from subscription_engine import subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    student = auth_utils.get_student_from_session(request)
+    if not student or student["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    # Check Pro access
+    access = subscription_engine.check_feature_access(student["student_id"], "advanced_analytics")
+    if not access["allowed"]:
+        return RedirectResponse("/student/upgrade?feature=advanced_analytics", 302)
+
+    # Fetch job + certs + compute breakdown
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT job_id, title, company, role_category FROM charvak_jobs WHERE job_id = %s", (job_id,))
+        job_row = cur.fetchone()
+        if not job_row:
+            return RedirectResponse("/job-hunter", 302)
+        job = {"job_id": job_row[0], "title": job_row[1], "company": job_row[2], "category": job_row[3]}
+
+        cur.execute("SELECT role, score FROM charvak_career_certifications WHERE student_id = %s AND passed = TRUE", (student["student_id"],))
+        certs = cur.fetchall()
+    finally:
+        cur.close()
+        conn.close()
+
+    # Compute breakdown
+    breakdown = []
+    for role, score in certs:
+        breakdown.append({
+            "skill": role,
+            "cert_score": score,
+            "match_contribution": int(score * 0.3),
+        })
+
+    return templates.TemplateResponse("job-analytics.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "job": job,
+        "breakdown": breakdown,
+    })
+
+
+# ============================================================
+# SESSION 124.3: CERTIFICATE PDF DOWNLOAD (PRO)
+# ============================================================
+
+@app.get("/student/certificate/{cert_id}/pdf")
+async def download_certificate_pdf(request: Request, cert_id: str):
+    from fastapi.responses import RedirectResponse, Response
+    from database import db
+    import auth_utils
+    from subscription_engine import subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return RedirectResponse("/college/login", 302)
+
+    # Check Pro access
+    access = subscription_engine.check_feature_access(student["student_id"], "certificate_pdf")
+    if not access["allowed"]:
+        return RedirectResponse("/student/upgrade?feature=certificate_pdf", 302)
+
+    # Verify ownership + fetch cert
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT cert_id, role, score, badge_tier, issued_at, certification_hash, display_name, email
+            FROM charvak_career_certifications
+            WHERE cert_id = %s AND student_id = %s
+        """, (cert_id, student["student_id"]))
+        cert = cur.fetchone()
+        if not cert:
+            return RedirectResponse("/student/dashboard", 302)
+    finally:
+        cur.close()
+        conn.close()
+
+    # For now: return a simple HTML page as "PDF preview" (real PDF in later session)
+    html = f"""
+    <html><body style='font-family:system-ui;padding:40px;text-align:center;'>
+        <h1>✅ Certificate Ready for Download</h1>
+        <p><strong>{cert[6] or 'Verified Candidate'}</strong></p>
+        <p>{cert[1]} · Score: {cert[2]}/100 · {cert[3]}</p>
+        <p>Issued: {cert[4].strftime('%B %d, %Y') if cert[4] else 'N/A'}</p>
+        <p>Hash: <code>{cert[5][:20]}...</code></p>
+        <p style='margin-top:40px;color:#666;'>
+            <em>PDF generation in Phase 124.4</em><br>
+            <a href="/college/logout">Log Out</a>
+        </p>
+    </body></html>
+    """
+    return Response(content=html, media_type="text/html")
+
+
+# ============================================================
+# SESSION 124.3: PRIORITY JOB ALERTS (PRO)
+# ============================================================
+
+@app.get("/student/alerts", response_class=HTMLResponse)
+async def student_priority_alerts(request: Request):
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    from subscription_engine import subscription_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    student = auth_utils.get_student_from_session(request)
+    if not student or student["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    access = subscription_engine.check_feature_access(student["student_id"], "priority_alerts")
+    if not access["allowed"]:
+        return RedirectResponse("/student/upgrade?feature=priority_alerts", 302)
+
+    # Fetch recent jobs matching student's certs
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT role FROM charvak_career_certifications WHERE student_id = %s AND passed = TRUE", (student["student_id"],))
+        roles = [r[0] for r in cur.fetchall()]
+
+        if roles:
+            placeholders = ",".join(["%s"] * len(roles))
+            cur.execute(f"""
+                SELECT job_id, title, company, location, salary, source, posted_date
+                FROM charvak_jobs
+                WHERE status = 'active' AND title ILIKE ANY(ARRAY[{placeholders}])
+                ORDER BY posted_date DESC NULLS LAST
+                LIMIT 20
+            """, tuple([f"%{r}%" for r in roles]))
+        else:
+            cur.execute("""
+                SELECT job_id, title, company, location, salary, source, posted_date
+                FROM charvak_jobs WHERE status = 'active'
+                ORDER BY posted_date DESC NULLS LAST LIMIT 20
+            """)
+        jobs = cur.fetchall()
+    finally:
+        cur.close()
+        conn.close()
+
+    return templates.TemplateResponse("student-alerts.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "jobs": jobs,
+        "roles": roles,
+    })
+
+
+# ============================================================
+# SESSION 124.3: RESUME TAILORING (PRO)
+# ============================================================
+
+@app.get("/student/resume-tailor/{job_id}", response_class=HTMLResponse)
+async def student_resume_tailor(request: Request, job_id: str):
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    from subscription_engine import subscription_engine
+    from application_kit_engine import application_kit_engine
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    student = auth_utils.get_student_from_session(request)
+    if not student or student["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    access = subscription_engine.check_feature_access(student["student_id"], "resume_tailor")
+    if not access["allowed"]:
+        return RedirectResponse("/student/upgrade?feature=resume_tailor", 302)
+
+    # Fetch job
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT job_id, title, company, description FROM charvak_jobs WHERE job_id = %s", (job_id,))
+        row = cur.fetchone()
+        if not row:
+            return RedirectResponse("/job-hunter", 302)
+        job = {"job_id": row[0], "title": row[1], "company": row[2], "description": row[3] or ""}
+
+        cur.execute("SELECT role FROM charvak_career_certifications WHERE student_id = %s AND passed = TRUE", (student["student_id"],))
+        roles = [r[0] for r in cur.fetchall()]
+    finally:
+        cur.close()
+        conn.close()
+
+    # Generate tailored kit (reuses existing AI)
+    kit = application_kit_engine.generate_kit(
+        job_title=job["title"],
+        company=job["company"],
+        job_description=job["description"],
+        student_name=student["email"].split("@")[0],
+        student_skills=", ".join(roles) if roles else "General aptitude",
+    )
+
+    return templates.TemplateResponse("student-resume-tailor.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "job": job,
+        "kit": kit,
     })

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Resume Tailoring — {{ job.title }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="/job-hunter" class="text-decoration-none small">← Back to Job Hunter</a>
+      <h1 class="h3 mt-2 mb-1" style="color:{{ college.primary_color }};font-weight:800;">
+        Resume Tailoring <span class="badge bg-warning text-dark" style="font-size:0.7rem;">✨ PRO</span>
+      </h1>
+      <p class="text-muted mb-0">{{ job.title }} at {{ job.company }}</p>
+    </div>
+    <a href="/college/logout" class="btn btn-sm btn-outline-danger">Log Out</a>
+  </div>
+
+  {% if kit.status == 'success' %}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">📝 Optimized Resume Bullets</h5>
+      <p style="white-space:pre-wrap;background:#f9fafb;padding:15px;border-radius:6px;">{{ kit.resume_bullets }}</p>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">📄 Tailored Cover Letter</h5>
+      <p style="white-space:pre-wrap;background:#f9fafb;padding:15px;border-radius:6px;">{{ kit.cover_letter }}</p>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">✨ Refine in Dokets Resume Builder</h5>
+      <p class="text-muted">Want to polish further? Open the full resume editor with this content pre-filled.</p>
+      <a href="https://www.doketsrb.com/#builder" target="_blank" class="btn btn-primary">
+        Open Dokets Resume Builder →
+      </a>
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-danger">
+    <strong>⚠️ Generation failed:</strong> {{ kit.message or 'Unknown error' }}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

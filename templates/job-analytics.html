@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Skill Breakdown — {{ job.title }} at {{ job.company }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <a href="/job-hunter" class="text-decoration-none small">← Back to Job Hunter</a>
+      <h1 class="h3 mt-2 mb-1" style="color:{{ college.primary_color }};font-weight:800;">
+        Advanced Match Analytics <span class="badge bg-warning text-dark" style="font-size:0.7rem;">✨ PRO</span>
+      </h1>
+      <p class="text-muted mb-0">{{ job.title }} at {{ job.company }}</p>
+    </div>
+    <a href="/college/logout" class="btn btn-sm btn-outline-danger">Log Out</a>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">Your Skill Match Breakdown</h5>
+      <p class="text-muted mb-4">How your verified certificates contribute to this job's match score.</p>
+
+      {% if breakdown %}
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead class="table-light">
+            <tr>
+              <th>Skill</th>
+              <th>Your Cert Score</th>
+              <th>Match Contribution</th>
+              <th>Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for b in breakdown %}
+            <tr>
+              <td><strong>{{ b.skill }}</strong></td>
+              <td>{{ b.cert_score }}/100</td>
+              <td>+{{ b.match_contribution }} pts</td>
+              <td>
+                {% if b.cert_score >= 80 %}
+                  <span class="badge bg-success">Strong match</span>
+                {% elif b.cert_score >= 60 %}
+                  <span class="badge bg-warning text-dark">Moderate match</span>
+                {% else %}
+                  <span class="badge bg-secondary">Weak match</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="alert alert-info mb-0">
+        <strong>No certificates yet.</strong> Take an assessment to see your skill breakdown here.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">💡 How to Improve This Match</h5>
+      <ul class="mb-0">
+        <li>Take assessments in skills that are weak in this match</li>
+        <li>Practice daily drills to improve your baseline accuracy</li>
+        <li>Complete certificates in adjacent skills for broader coverage</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
