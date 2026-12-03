@@ -174,7 +174,8 @@ class Judge0Client:
 
         results = []
         for i, tc in enumerate(test_cases):
-            stdin = tc.get("stdin", "")
+            # Accept both "stdin" (Judge0 native) and "input" (our seed format)
+            stdin = tc.get("stdin") or tc.get("input", "")
             expected = tc.get("expected_output", "")
             r = self.run_code(
                 source_code=source_code,
