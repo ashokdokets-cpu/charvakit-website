@@ -1,9 +1,10 @@
-﻿services:
+services:
   - type: web
     name: charvakit-website
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    preDeployCommand: "python3 scripts/migrate_coding.py && python3 scripts/seed_coding_problems.py && python3 scripts/backfill_starters.py"
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
