@@ -133,6 +133,78 @@ logger = logging.getLogger("charvakit")
 # ============================================================
 # FASTAPI APP INITIALIZATION
 # ============================================================
+# ============================================================
+# CODING PRACTICE — AUTO MIGRATION (Session 125)
+# Idempotent: safe to run on every startup.
+# ============================================================
+def _ensure_coding_practice_tables():
+    """Create coding practice tables if they don't exist. Never raises."""
+    import logging
+    _log = logging.getLogger("charvakit.coding_migration")
+    try:
+        from database import db
+        conn = db.get_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS charvak_coding_problems (
+                problem_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                difficulty TEXT NOT NULL CHECK (difficulty IN ('easy','medium','hard')),
+                category TEXT,
+                tags JSONB DEFAULT '[]'::jsonb,
+                description TEXT NOT NULL,
+                starter_code JSONB DEFAULT '{}'::jsonb,
+                test_cases JSONB NOT NULL,
+                time_limit_ms INTEGER DEFAULT 2000,
+                memory_limit_mb INTEGER DEFAULT 256,
+                company_patterns JSONB DEFAULT '[]'::jsonb,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS charvak_coding_submissions (
+                submission_id TEXT PRIMARY KEY,
+                student_id TEXT NOT NULL,
+                problem_id TEXT NOT NULL,
+                college_slug TEXT,
+                language TEXT NOT NULL,
+                code TEXT NOT NULL,
+                status TEXT NOT NULL,
+                tests_passed INTEGER DEFAULT 0,
+                tests_total INTEGER DEFAULT 0,
+                execution_time_ms INTEGER,
+                memory_used_kb INTEGER,
+                test_details JSONB DEFAULT '[]'::jsonb,
+                submitted_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        """)
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_coding_sub_student ON charvak_coding_submissions(student_id)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_coding_sub_problem ON charvak_coding_submissions(problem_id)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_coding_sub_college ON charvak_coding_submissions(college_slug)")
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS charvak_coding_progress (
+                student_id TEXT PRIMARY KEY,
+                problems_solved INTEGER DEFAULT 0,
+                total_attempts INTEGER DEFAULT 0,
+                current_streak INTEGER DEFAULT 0,
+                longest_streak INTEGER DEFAULT 0,
+                last_practice_at TIMESTAMPTZ,
+                weak_categories JSONB DEFAULT '{}'::jsonb,
+                updated_at TIMESTAMPTZ DEFAULT NOW()
+            )
+        """)
+        conn.commit()
+        cur.close()
+        conn.close()
+        _log.info("✅ Coding practice tables ensured")
+    except Exception as e:
+        _log.warning(f"Coding practice migration failed (non-fatal): {e}")
+
+
+# ============================================================
+# APP INIT
+# ============================================================
 app = FastAPI(
     title="Charvak IT Consulting Pvt Ltd - Web Designing | Staff Augmentation",
     version="1.0.0"
@@ -249,6 +321,7 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def _warm_db_pool():
+    _ensure_coding_practice_tables()
     """Warm the DB connection pool so first user request is fast."""
     try:
         from database import db
