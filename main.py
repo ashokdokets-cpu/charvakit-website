@@ -23608,3 +23608,169 @@ async def student_resume_tailor(request: Request, job_id: str):
         "job": job,
         "kit": kit,
     })
+
+# ============================================================
+# SESSION 126: CODING PRACTICE UI
+# ============================================================
+
+@app.get("/coding-practice", response_class=HTMLResponse)
+async def coding_practice_list(request: Request):
+    from fastapi.responses import RedirectResponse
+    from coding_practice_engine import coding_practice_engine
+    import auth_utils
+
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+
+    difficulty = request.query_params.get("difficulty", "")
+    category = request.query_params.get("category", "")
+    company = request.query_params.get("company", "")
+    page = max(1, int(request.query_params.get("page", 1) or 1))
+    page_size = min(100, max(20, int(request.query_params.get("page_size", 20) or 20)))
+
+    all_problems = coding_practice_engine.get_problems(
+        difficulty=difficulty or None,
+        category=category or None,
+        limit=500, offset=0,
+    )
+    if company:
+        all_problems = [p for p in all_problems if company in (p.get("company_patterns") or [])]
+
+    total = len(all_problems)
+    total_pages = (total + page_size - 1) // page_size
+    offset = (page - 1) * page_size
+    problems = all_problems[offset:offset + page_size]
+
+    # Mark solved for this student
+    solved_set = set()
+    stats = {"problems_solved": 0, "total_attempts": 0, "current_streak": 0, "longest_streak": 0, "recent_submissions": []}
+    if student:
+        stats = coding_practice_engine.get_student_stats(student["student_id"])
+        from database import db
+        conn = db.get_connection()
+        cur = conn.cursor()
+        try:
+            cur.execute("""
+                SELECT DISTINCT problem_id FROM charvak_coding_submissions
+                WHERE student_id = %s AND status = 'accepted'
+            """, (student["student_id"],))
+            solved_set = {r[0] for r in cur.fetchall()}
+        finally:
+            cur.close(); conn.close()
+
+    for p in problems:
+        p["solved"] = p["problem_id"] in solved_set
+
+    categories = sorted({p.get("category") for p in all_problems if p.get("category")})
+    companies = sorted({c for p in all_problems for c in (p.get("company_patterns") or [])})
+
+    return templates.TemplateResponse("coding-practice-list.html", {
+        "request": request,
+        "college": college,
+        "problems": problems,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "filters": {"difficulty": difficulty, "category": category, "company": company},
+        "categories": categories,
+        "companies": companies,
+        "stats": stats,
+    })
+
+
+@app.get("/coding-practice/dashboard", response_class=HTMLResponse)
+async def coding_practice_dashboard(request: Request):
+    from fastapi.responses import RedirectResponse
+    from coding_practice_engine import coding_practice_engine
+    import auth_utils
+
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return RedirectResponse("/college/login" if college else "/login", 302)
+
+    stats = coding_practice_engine.get_student_stats(student["student_id"])
+    leaderboard = coding_practice_engine.get_leaderboard(
+        college_slug=college["slug"] if college else None, limit=20
+    )
+    return templates.TemplateResponse("coding-practice-dashboard.html", {
+        "request": request, "college": college, "student": student,
+        "stats": stats, "leaderboard": leaderboard,
+    })
+
+
+@app.get("/coding-practice/daily", response_class=HTMLResponse)
+async def coding_practice_daily(request: Request):
+    from fastapi.responses import RedirectResponse
+    from coding_practice_engine import coding_practice_engine
+    dc = coding_practice_engine.get_daily_challenge()
+    if dc.get("status") == "success":
+        return RedirectResponse(f"/coding-practice/{dc['problem']['problem_id']}", 302)
+    return RedirectResponse("/coding-practice", 302)
+
+
+@app.get("/coding-practice/{problem_id}", response_class=HTMLResponse)
+async def coding_practice_problem(request: Request, problem_id: str):
+    from fastapi.responses import RedirectResponse
+    from coding_practice_engine import coding_practice_engine
+
+    college = getattr(request.state, "college", None)
+    problem = coding_practice_engine.get_problem(problem_id)
+    if problem.get("status") != "success":
+        return RedirectResponse("/coding-practice", 302)
+
+    p = problem["problem"]
+    # Only expose non-hidden test cases as examples
+    examples = [t for t in (p.get("test_cases") or []) if not t.get("hidden", False)]
+    p["example_tests"] = examples
+
+    return templates.TemplateResponse("coding-practice-problem.html", {
+        "request": request, "college": college, "problem": p,
+    })
+
+
+@app.post("/api/coding/submit")
+async def api_coding_submit(request: Request):
+    from fastapi.responses import JSONResponse
+    from coding_practice_engine import coding_practice_engine
+    import auth_utils
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    body = await request.json()
+    problem_id = body.get("problem_id")
+    language = (body.get("language") or "python").lower()
+    code = body.get("code", "")
+    if not problem_id or not code:
+        return JSONResponse({"status": "error", "message": "Missing problem_id or code"}, status_code=400)
+
+    college = getattr(request.state, "college", None)
+    result = coding_practice_engine.submit_solution(
+        student_id=student["student_id"], problem_id=problem_id,
+        language=language, code=code,
+        college_slug=college["slug"] if college else None,
+    )
+    return JSONResponse(result)
+
+
+@app.post("/api/coding/run")
+async def api_coding_run(request: Request):
+    from fastapi.responses import JSONResponse
+    from coding_practice_engine import coding_practice_engine
+    import auth_utils
+
+    if not auth_utils.get_student_from_session(request):
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    body = await request.json()
+    language = (body.get("language") or "python").lower()
+    code = body.get("code", "")
+    stdin = body.get("stdin", "")
+    if not code:
+        return JSONResponse({"status": "error", "message": "Missing code"}, status_code=400)
+
+    result = coding_practice_engine.run_custom(language=language, code=code, stdin=stdin)
+    return JSONResponse(result)

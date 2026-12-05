@@ -126,6 +126,22 @@ class CodingPracticeEngine:
         # Update progress
         self._update_progress(student_id, problem_id, status)
 
+        # Build per-case details from judge0 results
+        raw_cases = result.get("cases") or result.get("results") or []
+        case_details = []
+        for idx, c in enumerate(raw_cases):
+            if not isinstance(c, dict):
+                continue
+            tc = test_cases[idx] if idx < len(test_cases) else {}
+            case_details.append({
+                "case_index": idx,
+                "passed": bool(c.get("passed")),
+                "stdout": c.get("stdout", ""),
+                "expected": tc.get("expected_output", ""),
+                "stderr": c.get("stderr", ""),
+                "time_s": c.get("time_s", 0),
+            })
+
         return {
             "status": "success",
             "submission_id": submission_id,
@@ -134,7 +150,7 @@ class CodingPracticeEngine:
             "tests_total": tests_total,
             "execution_time_ms": exec_time,
             "memory_used_kb": mem_kb,
-            "details": result.get("results") or [],
+            "details": case_details,
         }
 
     def run_custom(self, language, code, stdin="", timeout_ms=5000):
