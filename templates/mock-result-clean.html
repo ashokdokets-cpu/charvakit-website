@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Mock Drive Result — {{ session.get('company_name', 'Mock Drive') }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1000px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1" style="font-weight:800;">📊 {{ session.get('company_name', 'Mock Drive') }} — Result</h1>
+      <p class="text-muted mb-0">Session {{ session_id[:20] }}...</p>
+    </div>
+    <a href="/mock-drives" class="btn btn-sm btn-outline-secondary">← All Drives</a>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Status</div><div class="h4 fw-bold mb-0" style="color:{% if session.status_text == 'completed' %}#10b981{% else %}#f59e0b{% endif %};">{{ session.status_text or 'in_progress'|upper }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Score</div><div class="h4 fw-bold mb-0" style="color:#6366f1;">{{ session.score|round(1) if session.score else 0 }}%</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Correct</div><div class="h4 fw-bold mb-0" style="color:#10b981;">{{ session.correct_count or 0 }}/{{ session.total_questions or 0 }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Result</div><div class="h4 fw-bold mb-0" style="color:{% if session.passed %}#10b981{% else %}#ef4444{% endif %};">{% if session.passed %}✅ PASSED{% else %}📝 REVIEW{% endif %}</div></div></div>
+  </div>
+
+  <h5 class="fw-bold mb-2">Section Breakdown</h5>
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-0">
+      <table class="table mb-0">
+        <thead class="table-light"><tr><th>Section</th><th>Questions</th><th>Correct</th><th>Score</th></tr></thead>
+        <tbody>
+          {% for sec in session.sections %}
+          <tr>
+            <td><strong>{{ sec.get('name', 'Section') }}</strong></td>
+            <td>{{ sec.get('count', sec.get('questions', [])|length) }}</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if session.answers %}
+  <div class="alert alert-info">
+    <strong>✅ Answers saved:</strong> {{ session.answers|length }} of {{ session.total_questions or 0 }} questions
+  </div>
+  {% endif %}
+
+  <div class="d-flex gap-2">
+    <a href="/mock-drives" class="btn btn-outline-primary">← Back to Drives</a>
+    <a href="/complete-mock/{{ session_id }}" class="btn btn-outline-secondary">Review Questions</a>
+    <a href="/mock-drives" class="btn btn-success">Start New Drive</a>
+  </div>
+</div>
+{% endblock %}

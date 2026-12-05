@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}AI Tutor — Charvak{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px;">
+  <a href="/student-suite" class="btn btn-sm btn-outline-secondary mb-3">← Student Suite</a>
+  <h3 class="fw-bold mb-3">🤖 AI Tutor</h3>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body" id="chatArea" style="min-height:400px;max-height:60vh;overflow-y:auto;">
+      <div class="text-muted small text-center py-5" id="emptyState">Ask anything — math, physics, code, English, exam prep.</div>
+    </div>
+    <div class="card-footer bg-white">
+      <div class="input-group">
+        <input id="chatInput" class="form-control" placeholder="Ask a question..." autocomplete="off">
+        <button id="sendBtn" class="btn btn-success">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const area = document.getElementById('chatArea');
+  const input = document.getElementById('chatInput');
+  const send = document.getElementById('sendBtn');
+  const empty = document.getElementById('emptyState');
+  const history = [];
+
+  function append(role, text) {
+    empty.style.display = 'none';
+    const div = document.createElement('div');
+    div.className = 'mb-3';
+    div.innerHTML = '<div class="fw-bold small text-' + (role === 'user' ? 'primary' : 'success') + '">' + (role === 'user' ? 'You' : 'AI Tutor') + '</div>' +
+                    '<div class="p-2 rounded" style="background:' + (role === 'user' ? '#e0f2fe' : '#f0fdf4') + ';white-space:pre-wrap;">' + text.replace(/</g,'&lt;') + '</div>';
+    area.appendChild(div);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  async function ask() {
+    const q = input.value.trim();
+    if (!q) return;
+    input.value = '';
+    append('user', q);
+    history.push({role: 'user', content: q});
+    send.disabled = true;
+    send.textContent = '...';
+    try {
+      const resp = await fetch('/api/student-suite/tutor', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: q, history: history})
+      });
+      const data = await resp.json();
+      if (data.status === 'success') {
+        append('assistant', data.answer || '(no response)');
+        history.push({role: 'assistant', content: data.answer || ''});
+      } else {
+        append('assistant', 'Error: ' + (data.message || 'unknown'));
+      }
+    } catch(e) {
+      append('assistant', 'Request failed: ' + e.message);
+    } finally {
+      send.disabled = false;
+      send.textContent = 'Send';
+    }
+  }
+
+  send.addEventListener('click', ask);
+  input.addEventListener('keypress', e => { if (e.key === 'Enter') ask(); });
+})();
+</script>
+{% endblock %}

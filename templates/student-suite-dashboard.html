@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Student Suite — Charvak{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1200px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1" style="font-weight:800;">🎓 Student Suite</h1>
+      <p class="text-muted mb-0">AI-powered assignments, research, and tutoring. Bundled free with college plan.</p>
+    </div>
+    {% if plan %}<span class="badge bg-success p-2">{{ plan|upper }} PLAN</span>
+    {% else %}<span class="badge bg-warning text-dark p-2">FREE TIER</span>{% endif %}
+  </div>
+
+  {% if not plan %}
+  <div class="alert alert-warning">
+    <strong>Upgrade to Student Suite</strong> — get unlimited AI assignments, research, and tutoring. Contact your college admin to activate.
+  </div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <a href="/student-suite/tutor" class="card border-0 shadow-sm h-100 text-decoration-none">
+        <div class="card-body p-4">
+          <div class="fs-2 mb-2">🤖</div>
+          <h6 class="fw-bold" style="color:#111827;">AI Tutor</h6>
+          <p class="text-muted small mb-0">Ask any question. Get step-by-step explanations in any subject.</p>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a href="/student-suite/research" class="card border-0 shadow-sm h-100 text-decoration-none">
+        <div class="card-body p-4">
+          <div class="fs-2 mb-2">📚</div>
+          <h6 class="fw-bold" style="color:#111827;">Research Helper</h6>
+          <p class="text-muted small mb-0">Paste a topic. Get a structured summary with key points and references.</p>
+        </div>
+      </a>
+    </div>
+    <div class="col-md-4">
+      <a href="/student-suite/assignment" class="card border-0 shadow-sm h-100 text-decoration-none">
+        <div class="card-body p-4">
+          <div class="fs-2 mb-2">✍️</div>
+          <h6 class="fw-bold" style="color:#111827;">Assignment Assistant</h6>
+          <p class="text-muted small mb-0">Get AI help structuring, outlining, and improving your assignments.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  {% if stats %}
+  <h5 class="fw-bold mt-4 mb-2">Your Usage</h5>
+  <div class="row g-3">
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-3 text-center"><div class="small text-muted">Total Uses</div><div class="h4 fw-bold mb-0" style="color:#6366f1;">{{ stats.total_uses or 0 }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-3 text-center"><div class="small text-muted">Tutor</div><div class="h4 fw-bold mb-0" style="color:#10b981;">{{ stats.tutor or 0 }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-3 text-center"><div class="small text-muted">Research</div><div class="h4 fw-bold mb-0" style="color:#f59e0b;">{{ stats.research or 0 }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-3 text-center"><div class="small text-muted">Assignment</div><div class="h4 fw-bold mb-0" style="color:#f97316;">{{ stats.assignment or 0 }}</div></div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Assignment Assistant — Charvak{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:900px;">
+  <a href="/student-suite" class="btn btn-sm btn-outline-secondary mb-3">← Student Suite</a>
+  <h3 class="fw-bold mb-3">✍️ Assignment Assistant</h3>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <label class="form-label fw-bold">Subject</label>
+      <input id="subjectInput" class="form-control mb-2" placeholder="e.g., Data Structures">
+      <label class="form-label fw-bold mt-2">Topic / Question</label>
+      <textarea id="topicInput" class="form-control mb-2" rows="3" placeholder="Describe your assignment or paste the question"></textarea>
+      <label class="form-label fw-bold mt-2">Help Type</label>
+      <select id="helpTypeSelect" class="form-select mb-3">
+        <option value="outline">Create Outline</option>
+        <option value="explain">Explain Concept</option>
+        <option value="improve">Improve My Draft</option>
+        <option value="feedback">Get Feedback</option>
+      </select>
+      <button id="assignBtn" class="btn btn-success w-100">Get AI Help</button>
+    </div>
+  </div>
+
+  <div id="resultCard" class="card border-0 shadow-sm d-none">
+    <div class="card-header bg-white fw-bold">AI Response</div>
+    <div class="card-body" id="resultBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const btn = document.getElementById('assignBtn');
+  const subject = document.getElementById('subjectInput');
+  const topic = document.getElementById('topicInput');
+  const helpType = document.getElementById('helpTypeSelect');
+  const card = document.getElementById('resultCard');
+  const body = document.getElementById('resultBody');
+
+  btn.addEventListener('click', async () => {
+    if (!topic.value.trim()) { alert('Enter a topic'); return; }
+    btn.disabled = true; btn.textContent = 'Generating...';
+    try {
+      const resp = await fetch('/api/student-suite/assignment', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({subject: subject.value, topic: topic.value, help_type: helpType.value})
+      });
+      const data = await resp.json();
+      card.classList.remove('d-none');
+      if (data.status === 'success') {
+        body.innerHTML = '<pre style="white-space:pre-wrap;font-family:inherit;">' + (data.answer || '').replace(/</g,'&lt;') + '</pre>';
+      } else {
+        body.innerHTML = '<div class="alert alert-danger">' + (data.message || 'error') + '</div>';
+      }
+    } catch(e) {
+      card.classList.remove('d-none');
+      body.innerHTML = '<div class="alert alert-danger">' + e.message + '</div>';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Get AI Help';
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -2,6 +2,23 @@
 {% block title %}Company Mock Drives - Charvak{% endblock %}
 {% block description %}AI-powered mock drives for TCS, Infosys, Wipro, Amazon and 15+ top companies. Real exam patterns, instant scoring, placement readiness.{% endblock %}
 {% block content %}
+<script>
+// Session 127 BRIDGE — runs before any other JS in this page
+(function() {
+  var collegeEmail = "{{ college_email or '' }}";
+  var collegeStudentId = "{{ (student.get('student_id') if student else '') or '' }}";
+  console.log("[bridge] collegeEmail:", collegeEmail, "studentId:", collegeStudentId);
+  if (collegeEmail || collegeStudentId) {
+    var token = "college:" + (collegeStudentId || collegeEmail);
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("charvak_token", token);
+    if (collegeEmail) localStorage.setItem("userEmail", collegeEmail);
+    console.log("[bridge] localStorage populated:", token, collegeEmail);
+  } else {
+    console.log("[bridge] NO COLLEGE STUDENT — server returned no email");
+  }
+})();
+</script>
 <style>
     .md-hero { background: linear-gradient(135deg, #3ba591 0%, #2a8070 100%); color: white; padding: 40px 0; }
     .md-company-card { cursor: pointer; border: 2px solid #e0e0e0; border-radius: 10px; padding: 15px; text-align: center; background: white; transition: all 0.3s; height: 100%; }

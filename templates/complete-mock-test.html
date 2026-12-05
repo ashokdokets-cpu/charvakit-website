@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Mock Test — {{ session.get('company_name', 'Mock Drive') }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1000px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="fw-bold mb-0">{{ session.get('company_name', 'Mock Drive') }}</h4>
+      <small class="text-muted">Session {{ session_id[:12] }}... • <span id="answeredCounter">0</span>/<span id="totalCounter">0</span> answered</small>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <div class="text-end">
+        <div class="text-muted small">Total</div>
+        <div class="h5 fw-bold mb-0" id="totalQ">0</div>
+      </div>
+      <button id="completeNowBtn" class="btn btn-success d-none">Complete Test →</button>
+    </div>
+  </div>
+
+  <div id="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+    <div class="mt-2 text-muted">Loading questions...</div>
+  </div>
+
+  <div id="questionView" class="d-none">
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-light">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="fw-bold" id="sectionName">Section</span>
+          <span class="badge bg-primary" id="progressBadge">Q1 of 1</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <h5 class="mb-3" id="questionText"></h5>
+        <div id="optionsList"></div>
+      </div>
+      <div class="card-footer bg-white d-flex justify-content-between">
+        <button id="prevBtn" class="btn btn-outline-secondary" disabled>← Previous</button>
+        <button id="nextBtn" class="btn btn-primary">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="finishView" class="d-none text-center py-4">
+    <h4 class="fw-bold mb-3">Ready to submit?</h4>
+    <p class="text-muted mb-3">You've answered <span id="answeredCount">0</span> questions.</p>
+    <button id="finishBtn" class="btn btn-success btn-lg">Submit Mock Test →</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const sessionId = "{{ session_id }}";
+  const sessionData = {{ session|tojson }};
+  console.log('[mock-test] Session loaded:', sessionData);
+
+  let questions = [];
+  let currentIdx = 0;
+  let answers = {};  // key: question_id, value: selected option
+
+  // Flatten sections into questions list
+  const sections = sessionData.sections || [];
+  sections.forEach(sec => {
+    (sec.questions || []).forEach(q => {
+      questions.push({
+        section: sec.name || 'Section',
+        question_id: q.id,
+        question_text: q.question,
+        options: q.options || [],
+      });
+    });
+  });
+
+  document.getElementById('totalQ').textContent = questions.length;
+  document.getElementById('loading').classList.add('d-none');
+
+  if (questions.length === 0) {
+    document.getElementById('loading').classList.remove('d-none');
+    document.getElementById('loading').innerHTML = '<div class="alert alert-warning">No questions found in this session. Check back or restart the drive.</div>';
+    return;
+  }
+
+  function render() {
+    document.getElementById('questionView').classList.remove('d-none');
+    const q = questions[currentIdx];
+    document.getElementById('sectionName').textContent = q.section;
+    document.getElementById('progressBadge').textContent = `Q${currentIdx + 1} of ${questions.length}`;
+    document.getElementById('questionText').textContent = q.question_text;
+
+    const opts = document.getElementById('optionsList');
+    opts.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'form-check mb-2 p-2 rounded';
+      div.style.cursor = 'pointer';
+      if (answers[q.question_id] === opt) div.style.background = '#e0f2fe';
+      div.innerHTML = `<input class="form-check-input" type="radio" name="q_${currentIdx}" id="opt_${i}" ${answers[q.question_id] === opt ? 'checked' : ''}>
+                       <label class="form-check-label w-100" for="opt_${i}" style="cursor:pointer;">${String.fromCharCode(65 + i)}. ${opt}</label>`;
+      div.addEventListener('click', () => {
+        answers[q.question_id] = opt;
+        render();
+      });
+      opts.appendChild(div);
+    });
+
+    document.getElementById('prevBtn').disabled = currentIdx === 0;
+    document.getElementById('nextBtn').textContent = currentIdx === questions.length - 1 ? 'Finish →' : 'Next →';
+    document.getElementById('answeredCount').textContent = Object.keys(answers).length;
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if (currentIdx > 0) { currentIdx--; render(); }
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', async () => {
+    // Save current answer if selected
+    const q = questions[currentIdx];
+    if (answers[q.question_id]) {
+      try {
+        await fetch('/api/mock/submit-complete', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            email: sessionData.email || '',
+            session_id: sessionId,
+            section_name: q.section,
+            question_id: q.question_id,
+            selected_option: answers[q.question_id],
+          }),
+        });
+      } catch(e) { console.warn('answer save failed:', e); }
+    }
+
+    if (currentIdx < questions.length - 1) {
+      currentIdx++;
+      render();
+    } else {
+      document.getElementById('questionView').classList.add('d-none');
+      document.getElementById('finishView').classList.remove('d-none');
+    }
+  });
+
+  // Shared submit handler
+  async function submitMockTest() {
+    const answered = Object.keys(answers).length;
+    if (answered < questions.length) {
+      if (!confirm(`You've answered ${answered} of ${questions.length} questions. Submit anyway?`)) {
+        return;
+      }
+    }
+    const btns = [document.getElementById('finishBtn'), document.getElementById('completeNowBtn')];
+    btns.forEach(b => { if (b) { b.disabled = true; b.textContent = 'Submitting...'; } });
+    try {
+      const resp = await fetch('/api/mock/complete-full', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: sessionData.email || '', session_id: sessionId }),
+      });
+      const result = await resp.json();
+      console.log('[mock-test] complete:', result);
+      window.location.href = `/mock-result/${sessionId}`;
+    } catch(e) {
+      alert('Submission failed: ' + e.message);
+      btns.forEach(b => { if (b) { b.disabled = false; b.textContent = b.id === 'finishBtn' ? 'Submit Mock Test →' : 'Complete Test →'; } });
+    }
+  }
+
+  document.getElementById('finishBtn').addEventListener('click', submitMockTest);
+  document.getElementById('completeNowBtn').addEventListener('click', submitMockTest);
+
+  // Update the header counters after every render
+  function updateCounters() {
+    const answered = Object.keys(answers).length;
+    const total = questions.length;
+    document.getElementById('answeredCounter').textContent = answered;
+    document.getElementById('totalCounter').textContent = total;
+    document.getElementById('answeredCount').textContent = answered;
+
+    // Show "Complete Test Now" button if user has answered at least 1 question
+    const completeBtn = document.getElementById('completeNowBtn');
+    if (completeBtn) {
+      if (answered > 0) completeBtn.classList.remove('d-none');
+      else completeBtn.classList.add('d-none');
+    }
+  }
+
+  // Call updateCounters after each answer
+  const origRender = render;
+  render = function() {
+    origRender();
+    updateCounters();
+  };
+
+  render();
+  updateCounters();
+  console.log('[mock-test] Ready — ' + questions.length + ' questions');
+})();
+</script>
+{% endblock %}

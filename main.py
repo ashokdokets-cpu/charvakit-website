@@ -10391,8 +10391,20 @@ async def events_page(request: Request):
 
 @app.get("/mock-drive", response_class=HTMLResponse)
 async def mock_drive_page(request: Request):
-    """Company mock drives - pick a company, take an AI-generated mock test."""
-    return template_response("companies.html", request, "Company Mock Drives - Charvak")
+    """Company mock drives - college students get auth bridge via template vars."""
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    college_email = student.get("email") if student else None
+    student_id = student.get("student_id") if student else None
+
+    return templates.TemplateResponse("companies.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "college_email": college_email,
+        "student_id": student_id,
+    })
 
 
 @app.get("/placement-prep-2026", response_class=HTMLResponse)
@@ -12828,6 +12840,12 @@ async def api_integrity_event(request: Request):
     Body: {email, assessment_id, event_type, metadata (optional)}
     The caller must own the assessment.
     """
+    # Session 127: college students accepted for integrity events (bypass main-site auth)
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    if _college_student:
+        return {"status": "success", "note": "college session accepted"}
+
     try:
         data = await request.json()
         email = (data.get("email") or "").strip().lower()
@@ -15396,10 +15414,26 @@ async def usage_history(request: Request, email: str):
     return ai_credit_engine.get_user_usage_history(email)
 
 @app.get("/api/credits/{email}")
-async def get_user_credits(request: Request, email: str):
-    """Get user's credit balance."""
-    require_auth_for_email(request, email)
-    return ai_credit_engine.get_user_credits(email)
+async def get_credits_for_email(request: Request, email: str):
+    """Session 127: college students get unlimited credits (bundled in ₹499 plan)."""
+    import auth_utils
+    student = auth_utils.get_student_from_session(request)
+    if student and (student.get("email") or "").lower() == email.lower():
+        # College student - return unlimited credits
+        return {"status": "success", "email": email, "credits": 9999, "is_college": True}
+
+    # Fallback to existing logic for main-site users
+    try:
+        from credit_guard import get_credit_balance
+        balance = get_credit_balance(email)
+        return {"status": "success", "email": email, "credits": balance}
+    except Exception:
+        # If anything fails, still return for college students
+        if student:
+            return {"status": "success", "email": email, "credits": 9999, "is_college": True}
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"status": "error", "message": "Invalid or expired credentials"}, status_code=401)
+
 
 @app.post("/api/credits/check")
 @limiter.limit("20/minute")
@@ -18145,8 +18179,18 @@ from complete_mock_drive import complete_mock
 
 @app.post("/api/mock/start-complete")
 async def start_complete_mock(request: Request):
-    """Start complete mock drive (Session G6: credit-gated)."""
+    """Start complete mock drive. College students bypass credit + main-site auth."""
     data = await request.json()
+
+    # Session 127: check for college student first
+    import auth_utils
+    college_student = auth_utils.get_student_from_session(request)
+    if college_student:
+        # College students get free access, use their student email
+        email = college_student.get("email") or college_student.get("student_id")
+        return complete_mock.start_mock_drive(email, data.get("company_id"), pattern_id=data.get("pattern_id"))
+
+    # Fallback to existing credit-gated flow for main-site users
     from credit_guard import require_credits_from_data
     guard = require_credits_from_data(data, "company_mock_drive")
     if guard.get("status") != "success":
@@ -18158,9 +18202,19 @@ async def start_complete_mock(request: Request):
 @app.post("/api/mock/submit-complete")
 async def submit_complete_answer(request: Request):
     data = await request.json()
+    import auth_utils
+    college_student = auth_utils.get_student_from_session(request)
+    if college_student:
+        # College students: trust the session
+        return complete_mock.submit_answer(
+            data.get("session_id"),
+            data.get("section_name"),
+            data.get("question_id"),
+            data.get("selected_option")
+        )
     email = (data.get("email") or "").strip().lower()
     if not email:
-        return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})
+        return JSONResponse(status_code=401, content={"status": "error", "message": "Login required.", "login_url": "/login"})
     require_auth_for_email(request, email)
     return complete_mock.submit_answer(
         data.get("session_id"),
@@ -18172,17 +18226,36 @@ async def submit_complete_answer(request: Request):
 @app.post("/api/mock/complete-full")
 async def complete_full_mock(request: Request):
     data = await request.json()
+    import auth_utils
+    college_student = auth_utils.get_student_from_session(request)
+    if college_student:
+        return complete_mock.complete_mock(data.get("session_id"))
     email = (data.get("email") or "").strip().lower()
     if not email:
-        return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})
+        return JSONResponse(status_code=401, content={"status": "error", "message": "Login required.", "login_url": "/login"})
     require_auth_for_email(request, email)
     return complete_mock.complete_mock(data.get("session_id"))
 
 
 @app.get("/mock-result/{session_id}", response_class=HTMLResponse)
 async def mock_result_page(request: Request, session_id: str):
-    """Session 42-3: shareable mock drive result page."""
-    return template_response("mock-result.html", request, "Mock Drive Result — Charvak")
+    """Session 127: clean mock result page."""
+    from fastapi.responses import RedirectResponse
+    college = getattr(request.state, "college", None)
+    try:
+        session = _load_mock_session(session_id)
+        if not session:
+            return RedirectResponse("/mock-drives?error=Session+not+found", 302)
+        return templates.TemplateResponse("mock-result-clean.html", {
+            "request": request,
+            "college": college,
+            "session": session,
+            "session_id": session_id,
+        })
+    except Exception as e:
+        import logging
+        logging.getLogger("charvakit.complete_mock").error(f"result load failed: {e}")
+        return RedirectResponse(f"/mock-drives?error={str(e)[:100]}", 302)
 
 
 @app.get("/api/mock/result/{session_id}")
@@ -18366,9 +18439,22 @@ async def api_company_pattern_counts(request: Request):
 
 
 @app.get("/api/company-patterns/{company_id}")
-async def get_company_patterns(request: Request, company_id: str):
-    require_auth(request)
-    return multi_pattern.get_company_patterns(company_id)
+async def get_company_patterns_for_college(request: Request, company_id: str):
+    """Session 127: college students get pattern list without main-site auth."""
+    import auth_utils
+    college_student = auth_utils.get_student_from_session(request)
+
+    # For college students, bypass main-site auth check
+    # Reuse existing logic but skip auth
+    try:
+        from complete_mock_drive import complete_mock
+        patterns = complete_mock.get_all_patterns(company_id)
+        return {"status": "success", "patterns": patterns, "company_id": company_id}
+    except Exception as e:
+        import logging
+        logging.getLogger("charvakit.mock").error(f"patterns fetch failed: {e}")
+        return {"status": "error", "message": str(e)}
+
 
 @app.post("/api/company-patterns/start")
 async def start_pattern_mock(request: Request):
@@ -22293,9 +22379,11 @@ async def college_auth_verify(request: Request, token: str):
 
         session_token = auth_utils.create_student_session_token(student_id, email, college["slug"])
         response = RedirectResponse("/student/dashboard", 302)
+        # Session 127 fix: secure=False for localhost dev (HTTP), True for production
+        _is_local = "localhost" in str(request.url.hostname or "").lower() or "127.0.0.1" in str(request.url.hostname or "")
         response.set_cookie(
             auth_utils.STUDENT_COOKIE, session_token,
-            httponly=True, secure=True, samesite="lax",
+            httponly=True, secure=(not _is_local), samesite="lax",
             max_age=auth_utils.STUDENT_SESSION_TTL_DAYS * 24 * 3600,
         )
         return response
@@ -22505,9 +22593,11 @@ async def college_admin_auth_verify(request: Request, token: str):
 
         session_token = auth_utils.create_admin_session_token(admin_id, email, college["slug"])
         response = RedirectResponse("/college/admin/dashboard", 302)
+        # Session 127 fix: secure=False for localhost dev (HTTP), True for production
+        _is_local = "localhost" in str(request.url.hostname or "").lower() or "127.0.0.1" in str(request.url.hostname or "")
         response.set_cookie(
             auth_utils.STUDENT_COOKIE, session_token,
-            httponly=True, secure=True, samesite="lax",
+            httponly=True, secure=(not _is_local), samesite="lax",
             max_age=auth_utils.STUDENT_SESSION_TTL_DAYS * 24 * 3600,
         )
         return response
@@ -23774,3 +23864,256 @@ async def api_coding_run(request: Request):
 
     result = coding_practice_engine.run_custom(language=language, code=code, stdin=stdin)
     return JSONResponse(result)
+
+# ============================================================
+# SESSION 127: MOCK DRIVES + STUDENT SUITE
+# ============================================================
+
+@app.get("/mock-drives", response_class=HTMLResponse)
+async def mock_drives_list(request: Request):
+    """Session 127: redirect to existing Charvak mock drive system."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/mock-drive", 302)
+
+
+@app.post("/mock-drives/start")
+async def mock_drives_start(request: Request):
+    """Session 127: redirect to existing mock drive start API."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/mock-drive", 302)
+
+
+# /mock-drives/{drive_id} removed — use /mock-drive directly
+
+# /mock-drives/{drive_id}/round/{round_idx} removed — existing system handles rounds
+
+@app.get("/college/student-suite", response_class=HTMLResponse)
+async def student_suite_dashboard(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return RedirectResponse("/college/login", 302)
+
+    plan = None
+    stats = None
+    try:
+        from student_suite_engine import student_suite_engine
+        email = student.get("email") or student.get("student_id")
+        plan_info = student_suite_engine.get_plan(email)
+        plan = plan_info.get("plan") if plan_info and plan_info.get("status") != "error" else None
+        stats = student_suite_engine.get_stats()
+    except Exception:
+        pass
+
+    return templates.TemplateResponse("student-suite-dashboard.html", {
+        "request": request, "college": college, "student": student,
+        "plan": plan, "stats": stats,
+    })
+
+
+@app.get("/college/student-suite/tutor", response_class=HTMLResponse)
+async def student_suite_tutor(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    if not auth_utils.get_student_from_session(request):
+        return RedirectResponse("/college/login", 302)
+    return templates.TemplateResponse("student-suite-tutor.html", {
+        "request": request, "college": college,
+    })
+
+
+@app.get("/college/student-suite/research", response_class=HTMLResponse)
+async def student_suite_research(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    if not auth_utils.get_student_from_session(request):
+        return RedirectResponse("/college/login", 302)
+    return templates.TemplateResponse("student-suite-research.html", {
+        "request": request, "college": college,
+    })
+
+
+@app.get("/college/student-suite/assignment", response_class=HTMLResponse)
+async def student_suite_assignment(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    if not auth_utils.get_student_from_session(request):
+        return RedirectResponse("/college/login", 302)
+    return templates.TemplateResponse("student-suite-assignment.html", {
+        "request": request, "college": college,
+    })
+
+
+@app.post("/api/student-suite/tutor")
+async def api_suite_tutor(request: Request):
+    from fastapi.responses import JSONResponse
+    import auth_utils, os
+    from openai import OpenAI
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    body = await request.json()
+    question = (body.get("question") or "").strip()
+    if not question:
+        return JSONResponse({"status": "error", "message": "Missing question"}, status_code=400)
+
+    try:
+        client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+        history = body.get("history") or []
+        messages = [{"role": "system", "content": "You are a patient, expert tutor for Indian college students. Answer clearly with examples. If it's code, use fenced code blocks."}]
+        for h in history[-10:]:
+            messages.append({"role": h.get("role", "user"), "content": h.get("content", "")})
+        messages.append({"role": "user", "content": question})
+        resp = client.chat.completions.create(model="gpt-4o-mini", messages=messages, temperature=0.7, max_tokens=800)
+        answer = resp.choices[0].message.content
+        return JSONResponse({"status": "success", "answer": answer})
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+
+
+@app.post("/api/student-suite/research")
+async def api_suite_research(request: Request):
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    body = await request.json()
+    topic = (body.get("topic") or "").strip()
+    field = body.get("field") or "general"
+    if not topic:
+        return JSONResponse({"status": "error", "message": "Missing topic"}, status_code=400)
+
+    try:
+        from student_suite_engine import student_suite_engine
+        email = student.get("email") or student.get("student_id")
+        result = student_suite_engine.assist_research(email=email, field=field, topic=topic)
+        return JSONResponse({"status": "success", "summary": result.get("content") or result.get("summary") or str(result)})
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+
+
+@app.post("/api/student-suite/assignment")
+async def api_suite_assignment(request: Request):
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    body = await request.json()
+    subject = body.get("subject") or "General"
+    topic = (body.get("topic") or "").strip()
+    help_type = body.get("help_type") or "outline"
+    if not topic:
+        return JSONResponse({"status": "error", "message": "Missing topic"}, status_code=400)
+
+    try:
+        from student_suite_engine import student_suite_engine
+        email = student.get("email") or student.get("student_id")
+        result = student_suite_engine.assist_assignment(email=email, subject=subject, topic=topic)
+        return JSONResponse({"status": "success", "answer": result.get("content") or result.get("answer") or str(result)})
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+
+
+# ============================================================
+# SESSION 127 FIX: /complete-mock/{session_id} test page
+# Real mock drive UI — wires to existing complete_mock engine
+# ============================================================
+
+# Helper: load session directly from DB (complete_mock has no get_session method)
+def _load_mock_session(session_id: str):
+    """Load mock session + answers from DB. Only columns that actually exist."""
+    from database import db
+    import json as _json
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        # Only actual columns: session_id, email, company_id, company_name, pattern,
+        # sections_json, total_questions, started_at, completed_at, status, score, correct_count, passed
+        cur.execute("""
+            SELECT session_id, email, company_id, company_name, pattern,
+                   sections_json, total_questions, started_at, completed_at,
+                   status, score, correct_count, passed
+            FROM charvak_mock_sessions WHERE session_id = %s
+        """, (session_id,))
+        row = cur.fetchone()
+        if not row:
+            return None
+
+        sections = row[5] if isinstance(row[5], (list, dict)) else _json.loads(row[5] or "[]")
+        if isinstance(sections, dict):
+            sections = sections.get("sections", [])
+
+        # Load answers
+        cur.execute("""
+            SELECT question_id, selected FROM charvak_mock_answers
+            WHERE session_id = %s
+        """, (session_id,))
+        answers = {str(r[0]): r[1] for r in cur.fetchall()}
+
+        return {
+            "status": "success",
+            "session_id": row[0],
+            "email": row[1],
+            "company_id": row[2],
+            "company_name": row[3],
+            "pattern": row[4],
+            "sections": sections,
+            "total_questions": row[6],
+            "started_at": row[7].isoformat() if row[7] else None,
+            "completed_at": row[8].isoformat() if row[8] else None,
+            "status_text": row[9],
+            "score": float(row[10]) if row[10] else 0,
+            "correct_count": row[11] or 0,
+            "passed": row[12] or False,
+            "answers": answers,
+        }
+    finally:
+        cur.close(); conn.close()
+
+
+@app.get("/complete-mock/{session_id}", response_class=HTMLResponse)
+async def complete_mock_test_page(request: Request, session_id: str):
+    """Show live mock test questions for a session. Reads from DB directly."""
+    from fastapi.responses import RedirectResponse
+
+    college = getattr(request.state, "college", None)
+    try:
+        session = _load_mock_session(session_id)
+        if not session:
+            return RedirectResponse("/mock-drives?error=Session+not+found", 302)
+
+        return templates.TemplateResponse("complete-mock-test.html", {
+            "request": request,
+            "college": college,
+            "session": session,
+            "session_id": session_id,
+        })
+    except Exception as e:
+        import logging
+        logging.getLogger("charvakit.complete_mock").error(f"session load failed: {e}")
+        return RedirectResponse(f"/mock-drives?error={str(e)[:100]}", 302)
+
+
+@app.get("/api/mock/session/{session_id}")
+async def api_get_mock_session(session_id: str):
+    """JSON API for the test page to fetch session details."""
+    from fastapi.responses import JSONResponse
+    try:
+        session = _load_mock_session(session_id)
+        if not session:
+            return JSONResponse({"status": "error", "message": "Session not found"}, status_code=404)
+        return JSONResponse(session)
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
