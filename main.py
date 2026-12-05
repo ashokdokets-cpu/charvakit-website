@@ -18421,20 +18421,17 @@ async def get_mock_result(session_id: str):
 @app.get("/api/company-patterns/counts")
 @limiter.limit("120/minute")
 async def api_company_pattern_counts(request: Request):
-    """
-    Return {company_id: pattern_count} for all companies. Public.
-    Used by the frontend to render the 'N Patterns' label on each
-    company card without hardcoding.
-
-    IMPORTANT: this route must be registered BEFORE
-    /api/company-patterns/{company_id}, or the dynamic route will
-    match 'counts' as a company_id.
-    """
-    from multi_pattern_company import multi_pattern
-    counts = {
-        cid: len(c.get("patterns", {}))
-        for cid, c in multi_pattern.patterns.items()
-    }
+    """Return {company_id: pattern_count} matching get_all_patterns (Session 127 fix)."""
+    from complete_mock_drive import complete_mock, COMPANIES
+    counts = {}
+    # Iterate known company IDs, count actual patterns from complete_mock
+    company_ids = list(COMPANIES.keys()) if isinstance(COMPANIES, dict) else []
+    for cid in company_ids:
+        try:
+            patterns = complete_mock.get_all_patterns(cid)
+            counts[cid] = len(patterns) if isinstance(patterns, list) else 0
+        except Exception:
+            counts[cid] = 0
     return {"status": "success", "counts": counts, "total_companies": len(counts)}
 
 
