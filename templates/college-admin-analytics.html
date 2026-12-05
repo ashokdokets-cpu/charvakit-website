@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Coding Analytics — {{ college.name }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1200px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0" style="font-weight:800;">📊 Coding Analytics — {{ college.name }}</h1>
+    <a href="/college/admin/dashboard" class="btn btn-sm btn-outline-secondary">← Dashboard</a>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Total Problems</div><div class="display-6 fw-bold" style="color:#6366f1;">{{ total_problems }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Submissions</div><div class="display-6 fw-bold" style="color:#10b981;">{{ total_submissions }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Active Students</div><div class="display-6 fw-bold" style="color:#f59e0b;">{{ active_students }}</div></div></div>
+    <div class="col-md-3"><div class="card border-0 shadow-sm p-4 text-center"><div class="small text-muted">Pass Rate</div><div class="display-6 fw-bold" style="color:#ef4444;">{{ pass_rate }}%</div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-bold">🏆 Top Performers</div>
+        <div class="card-body p-0">
+          <table class="table mb-0">
+            <thead class="table-light"><tr><th>Rank</th><th>Student</th><th>Solved</th><th>Streak</th></tr></thead>
+            <tbody>
+            {% for r in leaderboard %}
+              <tr>
+                <td>{% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}</td>
+                <td><strong>{{ r.name }}</strong><br><small class="text-muted">{{ r.email }}</small></td>
+                <td>{{ r.problems_solved }}</td>
+                <td>{{ r.streak }} 🔥</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No submissions yet</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white fw-bold">🎯 Mock Drives Overview</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <div class="d-flex justify-content-between mb-2"><span>Total Attempts</span><strong>{{ mock_stats.total_attempts }}</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span>Completed</span><strong style="color:#10b981;">{{ mock_stats.completed }}</strong></div>
+            <div class="d-flex justify-content-between mb-2"><span>Average Score</span><strong style="color:#6366f1;">{{ mock_stats.avg_score }}%</strong></div>
+          </div>
+          <hr>
+          <h6 class="fw-bold mb-2">Top Companies</h6>
+          {% for c in mock_stats.top_companies %}
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ c.company_name }}</span>
+            <span class="badge bg-light text-dark">{{ c.attempts }} attempts</span>
+          </div>
+          {% else %}
+          <div class="text-muted small">No mock drives yet</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-bold">🤖 Student Suite Usage (Last 30 Days)</div>
+    <div class="card-body p-0">
+      <table class="table mb-0">
+        <thead class="table-light"><tr><th>Feature</th><th>Total Uses</th><th>Unique Students</th></tr></thead>
+        <tbody>
+        {% for s in suite_stats %}
+          <tr><td><strong>{{ s.feature|title }}</strong></td><td>{{ s.uses }}</td><td>{{ s.unique_students }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="text-center text-muted py-3">No suite usage yet</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <a href="/college/admin/export/coding" class="btn btn-outline-primary">📥 Export Coding CSV</a>
+    <a href="/college/admin/export/mock-drives" class="btn btn-outline-success">📥 Export Mock Drives CSV</a>
+  </div>
+</div>
+{% endblock %}

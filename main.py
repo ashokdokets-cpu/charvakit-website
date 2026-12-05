@@ -18422,10 +18422,14 @@ async def get_mock_result(session_id: str):
 @limiter.limit("120/minute")
 async def api_company_pattern_counts(request: Request):
     """Return {company_id: pattern_count} matching get_all_patterns (Session 127 fix)."""
-    from complete_mock_drive import complete_mock, COMPANIES
+    from complete_mock_drive import complete_mock
+    # Known companies from companies.html
+    company_ids = [
+        "tcs", "infosys", "wipro", "cognizant", "capgemini", "hcl",
+        "tech_mahindra", "lti", "mindtree", "accenture", "ibm",
+        "deloitte", "kpmg", "ey", "pwc", "amazon", "google",
+    ]
     counts = {}
-    # Iterate known company IDs, count actual patterns from complete_mock
-    company_ids = list(COMPANIES.keys()) if isinstance(COMPANIES, dict) else []
     for cid in company_ids:
         try:
             patterns = complete_mock.get_all_patterns(cid)
@@ -23840,6 +23844,17 @@ async def api_coding_submit(request: Request):
         language=language, code=code,
         college_slug=college["slug"] if college else None,
     )
+
+    # Session 128: award badges + update streak after accepted submission
+    if result.get("verdict") == "accepted":
+        try:
+            from gamification_engine import gamification_engine
+            gamification_engine.update_streak(student["student_id"])
+            gamification_engine.check_and_award_problem_badges(student["student_id"])
+        except Exception as e:
+            import logging
+            logging.getLogger("charvakit.gamification").warning(f"gamification hook failed: {e}")
+
     return JSONResponse(result)
 
 
@@ -23971,6 +23986,13 @@ async def api_suite_tutor(request: Request):
         messages.append({"role": "user", "content": question})
         resp = client.chat.completions.create(model="gpt-4o-mini", messages=messages, temperature=0.7, max_tokens=800)
         answer = resp.choices[0].message.content
+        # Session 128: log suite usage
+        try:
+            from gamification_engine import gamification_engine
+            college_obj = getattr(request.state, "college", None)
+            gamification_engine.log_suite_usage(student["student_id"], college_obj["slug"] if college_obj else None, "tutor", {"q": question[:100]})
+        except Exception:
+            pass
         return JSONResponse({"status": "success", "answer": answer})
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
@@ -23994,6 +24016,13 @@ async def api_suite_research(request: Request):
         from student_suite_engine import student_suite_engine
         email = student.get("email") or student.get("student_id")
         result = student_suite_engine.assist_research(email=email, field=field, topic=topic)
+        # Session 128: log suite usage
+        try:
+            from gamification_engine import gamification_engine
+            college_obj = getattr(request.state, "college", None)
+            gamification_engine.log_suite_usage(student["student_id"], college_obj["slug"] if college_obj else None, "research", {"topic": topic[:100]})
+        except Exception:
+            pass
         return JSONResponse({"status": "success", "summary": result.get("content") or result.get("summary") or str(result)})
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
@@ -24018,6 +24047,13 @@ async def api_suite_assignment(request: Request):
         from student_suite_engine import student_suite_engine
         email = student.get("email") or student.get("student_id")
         result = student_suite_engine.assist_assignment(email=email, subject=subject, topic=topic)
+        # Session 128: log suite usage
+        try:
+            from gamification_engine import gamification_engine
+            college_obj = getattr(request.state, "college", None)
+            gamification_engine.log_suite_usage(student["student_id"], college_obj["slug"] if college_obj else None, "assignment", {"subject": subject[:50], "topic": topic[:100]})
+        except Exception:
+            pass
         return JSONResponse({"status": "success", "answer": result.get("content") or result.get("answer") or str(result)})
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
@@ -24114,3 +24150,230 @@ async def api_get_mock_session(session_id: str):
         return JSONResponse(session)
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+
+# ============================================================
+# SESSION 128: GAMIFICATION + ADMIN VIEW
+# ============================================================
+
+@app.get("/my-progress", response_class=HTMLResponse)
+async def my_progress_page(request: Request):
+    """Student gamification dashboard — badges, streaks, leaderboards."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from gamification_engine import gamification_engine, BADGE_DEFINITIONS
+
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return RedirectResponse("/college/login" if college else "/login", 302)
+
+    sid = student["student_id"]
+    badges = gamification_engine.get_student_badges(sid)
+    earned_keys = {b["key"] for b in badges}
+    streak = gamification_engine.get_student_streak(sid)
+    leaderboard = gamification_engine.get_college_leaderboard(
+        college["slug"] if college else "gec", limit=20
+    )
+
+    return templates.TemplateResponse("my-progress.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "badges": badges,
+        "earned_keys": earned_keys,
+        "all_badges": BADGE_DEFINITIONS,
+        "streak": streak,
+        "leaderboard": leaderboard,
+        "current_student_id": sid,
+    })
+
+
+@app.get("/college/admin/coding-analytics", response_class=HTMLResponse)
+async def admin_coding_analytics(request: Request):
+    """College admin view — coding + mock drive + suite usage analytics."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from gamification_engine import gamification_engine
+    from database import db
+
+    college = getattr(request.state, "college", None)
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or not college:
+        return RedirectResponse("/college/login", 302)
+    if admin["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        # Total problems + submissions for this college
+        cur.execute("""
+            SELECT COUNT(*) FROM charvak_coding_problems WHERE is_active = TRUE
+        """)
+        total_problems = cur.fetchone()[0]
+
+        cur.execute("""
+            SELECT COUNT(*) FROM charvak_coding_submissions
+            WHERE college_slug = %s
+        """, (college["slug"],))
+        total_submissions = cur.fetchone()[0]
+
+        cur.execute("""
+            SELECT COUNT(DISTINCT student_id) FROM charvak_coding_submissions
+            WHERE college_slug = %s
+        """, (college["slug"],))
+        active_students = cur.fetchone()[0]
+
+        cur.execute("""
+            SELECT
+                COUNT(*) FILTER (WHERE status='accepted'),
+                COUNT(*)
+            FROM charvak_coding_submissions WHERE college_slug = %s
+        """, (college["slug"],))
+        row = cur.fetchone()
+        pass_rate = round(row[0] / row[1] * 100, 1) if row[1] else 0
+
+        # Mock drive stats
+        cur.execute("""
+            SELECT COUNT(*) FROM charvak_mock_sessions WHERE email IN (
+                SELECT email FROM charvak_students WHERE college_slug = %s
+            )
+        """, (college["slug"],))
+        mock_total = cur.fetchone()[0]
+
+        cur.execute("""
+            SELECT COUNT(*) FROM charvak_mock_sessions WHERE email IN (
+                SELECT email FROM charvak_students WHERE college_slug = %s
+            ) AND completed_at IS NOT NULL
+        """, (college["slug"],))
+        mock_completed = cur.fetchone()[0]
+
+        cur.execute("""
+            SELECT COALESCE(AVG(score), 0) FROM charvak_mock_sessions WHERE email IN (
+                SELECT email FROM charvak_students WHERE college_slug = %s
+            ) AND score IS NOT NULL
+        """, (college["slug"],))
+        mock_avg = round(float(cur.fetchone()[0]), 1)
+
+        cur.execute("""
+            SELECT company_name, COUNT(*) as attempts
+            FROM charvak_mock_sessions
+            WHERE email IN (SELECT email FROM charvak_students WHERE college_slug = %s)
+            GROUP BY company_name ORDER BY attempts DESC LIMIT 5
+        """, (college["slug"],))
+        top_companies = [{"company_name": r[0], "attempts": r[1]} for r in cur.fetchall()]
+    finally:
+        cur.close(); conn.close()
+
+    mock_stats = {
+        "total_attempts": mock_total,
+        "completed": mock_completed,
+        "avg_score": mock_avg,
+        "top_companies": top_companies,
+    }
+
+    leaderboard = gamification_engine.get_college_leaderboard(college["slug"], limit=10)
+    suite_stats = gamification_engine.get_suite_usage_stats(college["slug"])
+
+    import logging
+    _log = logging.getLogger("charvakit.analytics")
+    try:
+        return templates.TemplateResponse("college-admin-analytics.html", {
+            "request": request,
+            "college": college,
+            "admin": admin,
+            "total_problems": total_problems,
+            "total_submissions": total_submissions,
+            "active_students": active_students,
+            "pass_rate": pass_rate,
+            "mock_stats": mock_stats,
+            "leaderboard": leaderboard,
+            "suite_stats": suite_stats,
+        })
+    except Exception as _e:
+        _log.error(f"Analytics render failed: {_e}")
+        raise
+
+
+@app.get("/college/admin/export/coding")
+async def admin_export_coding_csv(request: Request):
+    """Export coding submissions CSV for placement records."""
+    from fastapi.responses import StreamingResponse, RedirectResponse
+    import auth_utils, csv, io
+    from database import db
+
+    college = getattr(request.state, "college", None)
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or not college or admin["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT s.student_id, s.name, s.email,
+                   COUNT(DISTINCT sub.problem_id) FILTER (WHERE sub.status='accepted') AS solved,
+                   COUNT(sub.submission_id) AS attempts
+            FROM charvak_students s
+            LEFT JOIN charvak_coding_submissions sub ON sub.student_id = s.student_id
+            WHERE s.college_slug = %s
+            GROUP BY s.student_id, s.name, s.email
+            ORDER BY solved DESC
+        """, (college["slug"],))
+        rows = cur.fetchall()
+    finally:
+        cur.close(); conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Student ID", "Name", "Email", "Problems Solved", "Total Attempts"])
+    for r in rows:
+        writer.writerow([r[0], r[1] or "", r[2] or "", r[3] or 0, r[4] or 0])
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={college['slug']}-coding-{datetime.now().strftime('%Y%m%d')}.csv"}
+    )
+
+
+@app.get("/college/admin/export/mock-drives")
+async def admin_export_mock_csv(request: Request):
+    """Export mock drive attempts CSV."""
+    from fastapi.responses import StreamingResponse, RedirectResponse
+    import auth_utils, csv, io
+    from datetime import datetime
+    from database import db
+
+    college = getattr(request.state, "college", None)
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or not college or admin["college_slug"] != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT session_id, email, company_name, started_at, completed_at,
+                   score, passed
+            FROM charvak_mock_sessions
+            WHERE email IN (SELECT email FROM charvak_students WHERE college_slug = %s)
+            ORDER BY started_at DESC
+        """, (college["slug"],))
+        rows = cur.fetchall()
+    finally:
+        cur.close(); conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Session ID", "Email", "Company", "Started", "Completed", "Score", "Passed"])
+    for r in rows:
+        writer.writerow([r[0], r[1], r[2], r[3], r[4], r[5], r[6]])
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={college['slug']}-mock-drives-{datetime.now().strftime('%Y%m%d')}.csv"}
+    )

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}My Progress — Charvak{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1100px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0" style="font-weight:800;">🏆 My Progress</h1>
+    <a href="/college/student-suite" class="btn btn-sm btn-outline-primary">Student Suite →</a>
+  </div>
+
+  <!-- Streak Hero -->
+  <div class="card border-0 shadow-sm mb-4" style="background:linear-gradient(135deg, #f59e0b 0%, #f97316 100%); color:white;">
+    <div class="card-body p-4 d-flex justify-content-between align-items-center">
+      <div>
+        <div class="small text-white-50 mb-1">Current Streak</div>
+        <div style="font-size:2.5rem; font-weight:800;">{{ streak.current_streak }} 🔥</div>
+        <div class="small text-white-50">Longest: {{ streak.longest_streak }} days</div>
+      </div>
+      <div class="text-end">
+        <div class="small text-white-50 mb-1">Total Active Days</div>
+        <div style="font-size:2.5rem; font-weight:800;">{{ streak.total_days }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Badges -->
+  <h5 class="fw-bold mb-3">🎖️ Badges Earned ({{ badges|length }})</h5>
+  {% if badges %}
+  <div class="row g-3 mb-4">
+    {% for b in badges %}
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm h-100 text-center p-3">
+        <div style="font-size:2.5rem;">{{ b.icon }}</div>
+        <div class="fw-bold small mt-2">{{ b.name }}</div>
+        <div class="text-muted" style="font-size:0.7rem;">{{ b.awarded_at[:10] if b.awarded_at else '' }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="alert alert-info mb-4">No badges yet. Solve your first problem to earn one! 🎯</div>
+  {% endif %}
+
+  <!-- All Available Badges -->
+  <h5 class="fw-bold mb-3">All Available Badges</h5>
+  <div class="row g-2 mb-4">
+    {% for key, def in all_badges.items() %}
+    {% set earned = key in earned_keys %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="card border-0 shadow-sm p-2" style="opacity:{% if earned %}1{% else %}0.5{% endif %};">
+        <div class="d-flex align-items-center gap-2">
+          <div style="font-size:1.5rem;">{{ def.icon }}</div>
+          <div>
+            <div class="small fw-bold">{{ def.name }}</div>
+            <div class="text-muted" style="font-size:0.65rem;">{{ def.desc }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- College Leaderboard -->
+  <h5 class="fw-bold mb-3">🏅 College Leaderboard</h5>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>Rank</th><th>Student</th><th>Solved</th><th>Streak</th></tr></thead>
+        <tbody>
+        {% for r in leaderboard %}
+          <tr>
+            <td>
+              {% if loop.index == 1 %}🥇
+              {% elif loop.index == 2 %}🥈
+              {% elif loop.index == 3 %}🥉
+              {% else %}{{ loop.index }}
+              {% endif %}
+            </td>
+            <td>{{ r.name if r.student_id != current_student_id else 'You' }}</td>
+            <td><strong>{{ r.problems_solved }}</strong></td>
+            <td>{{ r.streak }} 🔥</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-center text-muted py-3">No rankings yet. Be the first!</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <a href="/coding-practice" class="btn btn-primary">💻 Solve Problems</a>
+    <a href="/mock-drive" class="btn btn-outline-success">🎯 Take Mock Drive</a>
+  </div>
+</div>
+{% endblock %}
