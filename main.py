@@ -18319,12 +18319,14 @@ async def start_complete_mock(request: Request):
     """Start complete mock drive. College students bypass credit + main-site auth."""
     data = await request.json()
 
-    # Session 127: check for college student first
+    # Session 131: check for college student OR admin first
     import auth_utils
     college_student = auth_utils.get_student_from_session(request)
-    if college_student:
-        # College students get free access, use their student email
-        email = college_student.get("email") or college_student.get("student_id")
+    college_admin = auth_utils.get_admin_from_session(request)
+    _college_user = college_student or college_admin
+    if _college_user:
+        # College users get free access
+        email = _college_user.get("email") or _college_user.get("student_id") or _college_user.get("admin_id")
         return complete_mock.start_mock_drive(email, data.get("company_id"), pattern_id=data.get("pattern_id"))
 
     # Fallback to existing credit-gated flow for main-site users
@@ -18341,8 +18343,9 @@ async def submit_complete_answer(request: Request):
     data = await request.json()
     import auth_utils
     college_student = auth_utils.get_student_from_session(request)
-    if college_student:
-        # College students: trust the session
+    college_admin = auth_utils.get_admin_from_session(request)
+    if college_student or college_admin:
+        # College users: trust the session
         return complete_mock.submit_answer(
             data.get("session_id"),
             data.get("section_name"),
@@ -18365,7 +18368,8 @@ async def complete_full_mock(request: Request):
     data = await request.json()
     import auth_utils
     college_student = auth_utils.get_student_from_session(request)
-    if college_student:
+    college_admin = auth_utils.get_admin_from_session(request)
+    if college_student or college_admin:
         return complete_mock.complete_mock(data.get("session_id"))
     email = (data.get("email") or "").strip().lower()
     if not email:

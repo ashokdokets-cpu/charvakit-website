@@ -1135,6 +1135,12 @@ async function loadNavCredits() {
         if (el) el.textContent = 'Credits';
         return;
     }
+    // Session 131: college users (token prefix "college:") don't need main-site credits fetch
+    if (token.startsWith('college:')) {
+        const el = document.getElementById('nav-credits-display');
+        if (el) el.textContent = 'College';
+        return;
+    }
     const email = localStorage.getItem('userEmail') || '';
     if (!email) return;
     try {

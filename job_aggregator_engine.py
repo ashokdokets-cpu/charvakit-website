@@ -53,6 +53,23 @@ class AdzunaClient:
 class JobAggregatorEngine:
     def __init__(self):
         self.adzuna = AdzunaClient()
+        # Session 131: Naukri + LinkedIn clients (defined at bottom of file)
+        # Lazy-loaded because NaukriClient/LinkedInClient are defined after this class
+        self._naukri = None
+        self._linkedin = None
+
+    @property
+    def naukri(self):
+        if self._naukri is None:
+            # NaukriClient is defined at module bottom — use globals()
+            self._naukri = globals()["NaukriClient"]()
+        return self._naukri
+
+    @property
+    def linkedin(self):
+        if self._linkedin is None:
+            self._linkedin = globals()["LinkedInClient"]()
+        return self._linkedin
     
     def sync_adzuna(self, keyword: str = "software engineer", limit: int = 50) -> dict:
         """Fetch jobs from Adzuna and insert into charvak_jobs."""
@@ -138,3 +155,231 @@ class JobAggregatorEngine:
 
 
 job_aggregator = JobAggregatorEngine()
+
+# ============================================================
+# SESSION 131: NAUKRI + LINKEDIN INDIA CLIENTS
+# Appended without modifying existing Adzuna or JobAggregatorEngine
+# ============================================================
+import re as _re_131
+
+
+class NaukriClient:
+    """Naukri India — public search API (no auth required)."""
+    BASE_URL = "https://www.naukri.com/jobapi/v3/search"
+
+    def __init__(self):
+        self.headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json",
+            "appid": "109",
+            "systemid": "Naukri",
+        }
+
+    def fetch_jobs(self, keyword: str = "software engineer", location: str = "india", limit: int = 30) -> list:
+        params = {
+            "noOfResults": min(limit, 30),
+            "urlType": "search_by_keyword",
+            "searchType": "adv",
+            "keyword": keyword,
+            "location": location,
+            "pageNo": 1,
+        }
+        try:
+            resp = requests.get(self.BASE_URL, params=params, headers=self.headers, timeout=30)
+            if resp.status_code != 200:
+                logger.warning(f"[naukri] HTTP {resp.status_code}")
+                return []
+            data = resp.json()
+            return data.get("jobDetails", [])
+        except Exception as e:
+            logger.error(f"[naukri] Fetch failed: {e}")
+            return []
+
+
+class LinkedInClient:
+    """LinkedIn public guest job search — no auth required."""
+    BASE_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+
+    def __init__(self):
+        self.headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        }
+
+    def fetch_jobs(self, keyword: str = "software engineer", location: str = "india", limit: int = 20) -> list:
+        params = {"keywords": keyword, "location": location, "start": 0}
+        try:
+            resp = requests.get(self.BASE_URL, params=params, headers=self.headers, timeout=30)
+            if resp.status_code != 200:
+                logger.warning(f"[linkedin] HTTP {resp.status_code}")
+                return []
+
+            html = resp.text
+            jobs = []
+
+            def strip_html(s):
+                """Remove all HTML tags and normalize whitespace."""
+                if not s:
+                    return ""
+                # Remove <a>...</a> tags but keep text content
+                s = _re_131.sub(r'<[^>]+>', ' ', s)
+                # Collapse multiple whitespace
+                s = _re_131.sub(r'\s+', ' ', s)
+                return s.strip()
+
+            title_pattern = _re_131.compile(r'<h3 class="base-search-card__title">\s*(.*?)\s*</h3>', _re_131.DOTALL)
+            company_pattern = _re_131.compile(r'<h4 class="base-search-card__subtitle">\s*(.*?)\s*</h4>', _re_131.DOTALL)
+            location_pattern = _re_131.compile(r'<span class="job-search-card__location">\s*(.*?)\s*</span>', _re_131.DOTALL)
+            link_pattern = _re_131.compile(r'<a class="base-card__full-link" href="(.*?)"', _re_131.DOTALL)
+
+            for block in _re_131.findall(r'<li>(.*?)</li>', html, _re_131.DOTALL)[:limit]:
+                t = title_pattern.search(block)
+                c = company_pattern.search(block)
+                l = location_pattern.search(block)
+                lk = link_pattern.search(block)
+                if t and c:
+                    company_clean = strip_html(c.group(1))
+                    title_clean = strip_html(t.group(1))
+                    location_clean = strip_html(l.group(1)) if l else "India"
+
+                    if title_clean and company_clean:
+                        jobs.append({
+                            "title": title_clean,
+                            "company": company_clean,
+                            "location": location_clean,
+                            "url": lk.group(1).strip() if lk else "",
+                        })
+            logger.info(f"[linkedin] Parsed {len(jobs)} clean jobs from {limit} requested")
+            return jobs
+        except Exception as e:
+            logger.error(f"[linkedin] Fetch failed: {e}")
+            return []
+
+
+# ============================================================
+# Extend JobAggregatorEngine with Naukri + LinkedIn sync methods
+# ============================================================
+def _sync_naukri(self, keyword: str = "software engineer", limit: int = 30) -> dict:
+    """Naukri public API — may return HTTP 406 if blocked. Fails gracefully."""
+    client = NaukriClient()
+    try:
+        raw_jobs = client.fetch_jobs(keyword=keyword, limit=limit)
+    except Exception as e:
+        logger.warning(f"[naukri] Fetch failed (skipping): {e}")
+        return {"status": "skipped", "source": "naukri", "reason": "API blocked or unavailable"}
+
+    if not raw_jobs:
+        logger.info("[naukri] API returned 0 jobs (likely blocked) — skipping")
+        return {"status": "skipped", "source": "naukri", "reason": "API blocked or no results"}
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    inserted = 0
+    try:
+        for job in raw_jobs:
+            external_id = str(job.get("jobId", ""))
+            job_id = f"JOB-NAUKRI-{external_id[:12]}"
+            title = (job.get("title") or "").strip()
+            company = (job.get("companyName") or "").strip()
+            location = "India"
+            placeholders = job.get("placeholders") or []
+            for p in placeholders:
+                if p.get("type") == "location":
+                    location = p.get("label", "India")
+                    break
+            description = (job.get("jobDescription") or "")[:5000]
+            salary = job.get("salary", "")
+            posted = (job.get("footerPlaceholderLabel") or "")
+
+            if not title or not company:
+                continue
+
+            try:
+                cur.execute("""
+                    INSERT INTO charvak_jobs
+                    (job_id, title, company, location, description, salary, status, source, posted_date, raw_json)
+                    VALUES (%s, %s, %s, %s, %s, %s, 'active', 'naukri', %s, %s)
+                    ON CONFLICT (job_id) DO NOTHING
+                """, (job_id, title, company, location, description, salary, posted, json.dumps(job)))
+                if cur.rowcount > 0:
+                    inserted += 1
+            except Exception as e:
+                logger.error(f"[naukri] insert failed for {title[:40]}: {e}")
+        conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+    return {"status": "success", "source": "naukri", "inserted": inserted}
+
+
+def _sync_linkedin(self, keyword: str = "software engineer", limit: int = 20) -> dict:
+    client = LinkedInClient()
+    raw_jobs = client.fetch_jobs(keyword=keyword, limit=limit)
+    if not raw_jobs:
+        return {"status": "error", "message": "No jobs fetched from LinkedIn"}
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    inserted = 0
+    try:
+        for job in raw_jobs:
+            job_id = f"JOB-LINKEDIN-{hash(job.get('url', '')) & 0xFFFFFFFF:08x}"
+            title = (job.get("title") or "").strip()
+            company = (job.get("company") or "").strip()
+            location = job.get("location", "India")
+
+            if not title or not company:
+                continue
+
+            # Filter out clearly non-India locations
+            if location and any(x in location.lower() for x in ["united states", "canada", "united kingdom", "u.k.", "europe"]):
+                continue
+
+            try:
+                cur.execute("""
+                    INSERT INTO charvak_jobs
+                    (job_id, title, company, location, description, status, source, raw_json)
+                    VALUES (%s, %s, %s, %s, %s, 'active', 'linkedin', %s)
+                    ON CONFLICT (job_id) DO NOTHING
+                """, (job_id, title, company, location, "", json.dumps(job)))
+                if cur.rowcount > 0:
+                    inserted += 1
+            except Exception as e:
+                logger.error(f"[linkedin] insert failed for {title[:40]}: {e}")
+        conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+    return {"status": "success", "source": "linkedin", "inserted": inserted}
+
+
+# Attach methods to the existing instance (avoids rewriting class)
+job_aggregator.sync_naukri = _sync_naukri.__get__(job_aggregator, JobAggregatorEngine)
+job_aggregator.sync_linkedin = _sync_linkedin.__get__(job_aggregator, JobAggregatorEngine)
+
+logger.info("[job_aggregator] Naukri + LinkedIn clients attached")
+
+
+# ============================================================
+# Unified refresh — runs all India sources, skips failures
+# ============================================================
+def _refresh_all_sources(self, keyword: str = "software engineer") -> dict:
+    """Run Adzuna + LinkedIn + Naukri (Naukri may skip). Returns per-source status."""
+    results = {}
+    for source_name, method_name in [
+        ("adzuna", "sync_adzuna"),
+        ("linkedin", "sync_linkedin"),
+        ("naukri", "sync_naukri"),
+    ]:
+        try:
+            method = getattr(self, method_name, None)
+            if not method:
+                results[source_name] = {"status": "unavailable", "message": f"{method_name} not defined"}
+                continue
+            results[source_name] = method(keyword=keyword)
+        except Exception as e:
+            logger.error(f"[{source_name}] refresh failed: {e}")
+            results[source_name] = {"status": "error", "message": str(e)[:200]}
+    return results
+
+
+job_aggregator.refresh_all_sources = _refresh_all_sources.__get__(job_aggregator, JobAggregatorEngine)

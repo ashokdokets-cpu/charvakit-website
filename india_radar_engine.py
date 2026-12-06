@@ -85,8 +85,6 @@ class IndiaRadarEngine:
         # If it contains these explicit non-India keywords, reject it
         if any(kw in loc for kw in ["usa", "united states", "uk", "canada", "europe", "germany"]):
             return False
-
-        return False
             
         return False
 
