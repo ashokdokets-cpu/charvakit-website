@@ -16732,8 +16732,28 @@ from advanced_assessment_engine import advanced_assessment_engine
 
 @app.get("/advanced-assessment", response_class=HTMLResponse)
 async def advanced_assessment_page(request: Request):
-    """Advanced Assessment & Training page."""
-    return template_response("advanced-assessment.html", request, "Advanced Assessment - Charvak")
+    """Advanced Assessment & Training page — accepts admin OR student."""
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+
+    college_email = None
+    if student:
+        college_email = student.get("email")
+    elif admin:
+        college_email = admin.get("email")
+
+    try:
+        return templates.TemplateResponse("advanced-assessment.html", {
+            "request": request,
+            "college": college,
+            "student": student,
+            "admin": admin,
+            "college_email": college_email,
+        })
+    except Exception:
+        return template_response("advanced-assessment.html", request, "Advanced Assessment - Charvak")
 
 async def assessment_types():
     """Get all assessment types."""
@@ -16862,8 +16882,12 @@ async def training_phases():
 
 @app.get("/api/assessment/scorecard/{email}")
 async def get_scorecard(request: Request, email: str):
-    """Get scorecard."""
-    require_auth_for_email(request, email)
+    """Get scorecard — accepts admin OR student."""
+    import auth_utils
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+    if not (student or admin):
+        require_auth_for_email(request, email)
     return advanced_assessment_engine.get_scorecard(email)
 
 
@@ -24537,3 +24561,91 @@ async def admin_export_mock_csv(request: Request):
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={college['slug']}-mock-drives-{datetime.now().strftime('%Y%m%d')}.csv"}
     )
+
+# ============================================================
+# SESSION 133: ADVANCED ASSESSMENT UI ROUTES
+# Enhances /advanced-assessment hub + scorecard + skill-gap
+# ============================================================
+
+@app.get("/advanced-assessment/scorecard", response_class=HTMLResponse)
+async def advanced_assessment_scorecard(request: Request):
+    """View past assessment history."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from advanced_assessment_engine import advanced_assessment_engine
+
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+    user = student or admin
+    if not user:
+        return RedirectResponse("/college/login", 302)
+
+    email = user.get("email")
+    if not email:
+        return RedirectResponse("/college/login", 302)
+
+    try:
+        result = advanced_assessment_engine.get_scorecard(email)
+    except Exception:
+        result = {"assessments": [], "avg_score": 0, "best_score": 0, "certificates_count": 0}
+
+    assessments = result.get("assessments") or result.get("history") or []
+    avg_score = result.get("avg_score", 0)
+    best_score = result.get("best_score", 0)
+    certificates_count = result.get("certificates_count", 0)
+
+    return templates.TemplateResponse("advanced-assessment-scorecard.html", {
+        "request": request,
+        "college": college,
+        "student": student,
+        "assessments": assessments,
+        "avg_score": avg_score,
+        "best_score": best_score,
+        "certificates_count": certificates_count,
+    })
+
+
+@app.get("/advanced-assessment/skill-gap", response_class=HTMLResponse)
+async def advanced_assessment_skill_gap(request: Request):
+    """Skill gap analysis page — wrapper around /skill-check."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+    if not (student or admin):
+        return RedirectResponse("/college/login", 302)
+
+    # Redirect to existing skill-check if it exists, else hub
+    return RedirectResponse("/skill-check", 302)
+
+
+@app.get("/advanced-assessment/versant-details", response_class=HTMLResponse)
+async def advanced_assessment_versant_details(request: Request):
+    """Versant details wrapper."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    if not (auth_utils.get_student_from_session(request) or auth_utils.get_admin_from_session(request)):
+        return RedirectResponse("/college/login", 302)
+    return RedirectResponse("/versant", 302)
+
+
+@app.get("/advanced-assessment/mcq-details", response_class=HTMLResponse)
+async def advanced_assessment_mcq_details(request: Request):
+    """MCQ details wrapper."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    if not (auth_utils.get_student_from_session(request) or auth_utils.get_admin_from_session(request)):
+        return RedirectResponse("/college/login", 302)
+    return RedirectResponse("/mcq", 302)
+
+
+@app.get("/advanced-assessment/mock-drive-details", response_class=HTMLResponse)
+async def advanced_assessment_mock_details(request: Request):
+    """Mock drive details wrapper."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    if not (auth_utils.get_student_from_session(request) or auth_utils.get_admin_from_session(request)):
+        return RedirectResponse("/college/login", 302)
+    return RedirectResponse("/company-patterns", 302)

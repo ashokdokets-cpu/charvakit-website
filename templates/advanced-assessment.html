@@ -1,58 +1,150 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Assessment - Charvak</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Poppins', sans-serif; background: #f8f9fa; }
-        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 60px 0; }
-        .card { border: none; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); transition: all 0.3s; }
-        .card:hover { transform: translateY(-5px); box-shadow: 0 15px 40px rgba(0,0,0,0.15); }
-        .icon-circle { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 15px; }
-        .btn-custom { background: #3ba591; color: white; border-radius: 50px; padding: 10px 30px; font-weight: 600; border: none; }
-    </style>
-</head>
-<body>
-    <div class="hero text-center">
-        <h1 class="display-4 fw-bold" data-i18n="advanced_assessment.title">🎯 Advanced Assessment</h1>
-        <p class="lead" data-i18n="advanced_assessment.subtitle">AI-Driven Placement Preparation</p>
+{% extends "base.html" %}
+{% block title %}Advanced Assessment — Charvak{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:1100px;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 mb-1" style="font-weight:800;">🎯 Advanced Assessment</h1>
+      <p class="text-muted mb-0">AI-powered placement prep — Versant English, MCQ, Mock Drives, Skill Gaps</p>
     </div>
+    <a href="/advanced-assessment/scorecard" class="btn btn-sm btn-outline-primary">📊 My History</a>
+  </div>
 
-    <div class="container py-5">
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card p-4 text-center h-100">
-                    <div class="icon-circle" style="background:#e8f5e9; color:#2e7d32;"><i class="bi bi-mic"></i></div>
-                    <h2 class="as-h4 fw-bold" data-i18n="advanced_assessment.versant_title">🗣️ Versant</h2>
-                    <p class="text-muted" data-i18n="advanced_assessment.versant_desc">English communication test</p>
-                    <a href="/versant" class="btn btn-custom w-100" data-i18n="common.start">Start</a>
-                </div>
+  <!-- 4 Feature Cards -->
+  <div class="row g-3">
+    <!-- 1. Versant English -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div style="width:56px;height:56px;border-radius:12px;background:#e0f2fe;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🎤</div>
+            <div>
+              <h5 class="fw-bold mb-1">Versant English Assessment</h5>
+              <span class="badge bg-info">AI Band Scoring</span>
             </div>
-            <div class="col-md-4">
-                <div class="card p-4 text-center h-100">
-                    <div class="icon-circle" style="background:#e3f2fd; color:#1565c0;"><i class="bi bi-pencil-square"></i></div>
-                    <h2 class="as-h4 fw-bold" data-i18n="advanced_assessment.mcq_title">📝 MCQ</h2>
-                    <p class="text-muted" data-i18n="advanced_assessment.mcq_desc">AI-generated questions</p>
-                    <a href="/mcq" class="btn btn-custom w-100" data-i18n="common.start">Start</a>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card p-4 text-center h-100">
-                    <div class="icon-circle" style="background:#fff3e0; color:#e65100;"><i class="bi bi-building"></i></div>
-                    <h2 class="as-h4 fw-bold" data-i18n="advanced_assessment.companies_title">🏢 Companies</h2>
-                    <p class="text-muted" data-i18n="advanced_assessment.companies_desc">Mock drives</p>
-                    <a href="/company-patterns" class="btn btn-custom w-100" data-i18n="common.view">View</a>
-                </div>
-            </div>
+          </div>
+          <p class="text-muted small mb-3">48 questions across 6 sections. Speech + writing. Band score 1-80.</p>
+          <div class="d-flex gap-2">
+            <a href="/versant" class="btn btn-primary flex-fill">Start Test →</a>
+            <a href="/advanced-assessment/versant-details" class="btn btn-outline-secondary">Details</a>
+          </div>
         </div>
+      </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>window.CHARVAK_LANG = localStorage.getItem('charvak_lang') || 'en';</script>
-<script src="/static/js/i18n.js" defer></script>
-</body>
-</html>
+    <!-- 2. MCQ -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div style="width:56px;height:56px;border-radius:12px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">📝</div>
+            <div>
+              <h5 class="fw-bold mb-1">MCQ Practice</h5>
+              <span class="badge bg-primary">AI-Generated</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-3">Unlimited questions across Tech, Sales, Finance, Campus roles. Instant scoring.</p>
+          <div class="d-flex gap-2">
+            <a href="/mcq" class="btn btn-primary flex-fill">Start MCQ →</a>
+            <a href="/advanced-assessment/mcq-details" class="btn btn-outline-secondary">Details</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Mock Drives -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div style="width:56px;height:56px;border-radius:12px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🏢</div>
+            <div>
+              <h5 class="fw-bold mb-1">Company Mock Drives</h5>
+              <span class="badge bg-warning text-dark">6 Companies</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-3">TCS, Infosys, Wipro, Cognizant, Capgemini, HCL. Real exam patterns.</p>
+          <div class="d-flex gap-2">
+            <a href="/company-patterns" class="btn btn-primary flex-fill">Choose Company →</a>
+            <a href="/advanced-assessment/mock-drive-details" class="btn btn-outline-secondary">Details</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Skill Gap Analysis -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div style="width:56px;height:56px;border-radius:12px;background:#f3e8ff;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">📈</div>
+            <div>
+              <h5 class="fw-bold mb-1">Skill Gap Analysis</h5>
+              <span class="badge bg-purple" style="background:#8b5cf6;color:white;">AI Insights</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-3">Analyze your scores across all assessments. Get personalized learning path.</p>
+          <div class="d-flex gap-2">
+            <a href="/advanced-assessment/skill-gap" class="btn btn-primary flex-fill">Analyze Skills →</a>
+            <a href="/advanced-assessment/scorecard" class="btn btn-outline-secondary">History</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <h5 class="fw-bold mt-5 mb-3">📊 Recent Activity</h5>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <table class="table mb-0" id="recentActivityTable">
+        <thead class="table-light">
+          <tr>
+            <th>Assessment</th>
+            <th>Score</th>
+            <th>Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="4" class="text-center text-muted py-3">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// Session 133: Load recent assessment activity
+(async function() {
+  try {
+    const email = localStorage.getItem('userEmail') || '';
+    if (!email) {
+      console.log('[advanced-assessment] no user email — skipping history');
+      return;
+    }
+    const resp = await fetch('/api/assessment/scorecard/' + encodeURIComponent(email));
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const tbody = document.querySelector('#recentActivityTable tbody');
+    const assessments = (data.assessments || data.history || []).slice(0, 5);
+    if (assessments.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No assessments yet. <a href="/advanced-assessment/versant">Start your first →</a></td></tr>';
+      return;
+    }
+    tbody.innerHTML = assessments.map(a => `
+      <tr>
+        <td><strong>${a.type || a.assessment_type || 'Assessment'}</strong></td>
+        <td>${a.score || a.band_score || '—'}</td>
+        <td class="text-muted small">${(a.completed_at || a.created_at || '').substring(0, 10)}</td>
+        <td><a href="/advanced-assessment/scorecard" class="btn btn-sm btn-outline-primary">View</a></td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    console.warn('[advanced-assessment] history load failed:', e);
+  }
+})();
+</script>
+{% endblock %}
