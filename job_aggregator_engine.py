@@ -383,3 +383,206 @@ def _refresh_all_sources(self, keyword: str = "software engineer") -> dict:
 
 
 job_aggregator.refresh_all_sources = _refresh_all_sources.__get__(job_aggregator, JobAggregatorEngine)
+
+
+# ============================================================
+# SESSION 132: JSearch (RapidAPI) + Foundit (Monster India)
+# Appended at end of file — preserves all existing methods
+# ============================================================
+
+
+class JSearchClient:
+    """JSearch via RapidAPI — aggregates Indeed, LinkedIn, Glassdoor."""
+    BASE_URL = "https://jsearch.p.rapidapi.com/search-v2"
+
+    def __init__(self):
+        self.api_key = os.getenv("RAPIDAPI_KEY", "")
+
+    def is_configured(self) -> bool:
+        return bool(self.api_key)
+
+    def fetch_jobs(self, keyword: str = "software engineer", location: str = "India", limit: int = 20) -> list:
+        if not self.is_configured():
+            logger.warning("[jsearch] RAPIDAPI_KEY not set — skipping")
+            return []
+        headers = {
+            "X-RapidAPI-Key": self.api_key,
+            "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
+        }
+        params = {
+            "query": keyword + " in " + location,
+            "page": "1",
+            "num_pages": "1",
+            "country": "in",
+            "date_posted": "week",
+        }
+        try:
+            resp = requests.get(self.BASE_URL, headers=headers, params=params, timeout=30)
+            if resp.status_code != 200:
+                logger.warning(f"[jsearch] HTTP {resp.status_code}: {resp.text[:200]}")
+                return []
+            data = resp.json()
+            # New /search-v2 endpoint returns {"status":"OK", "data": {"jobs": [...]}}
+            inner = data.get("data") or {}
+            if isinstance(inner, dict):
+                jobs = inner.get("jobs") or []
+            elif isinstance(inner, list):
+                # Fallback for old endpoint shape (array)
+                jobs = inner
+            else:
+                jobs = []
+            return jobs
+        except Exception as e:
+            logger.error(f"[jsearch] Fetch failed: {e}")
+            return []
+
+
+class FounditClient:
+    """Foundit (Monster India) — public search API."""
+    BASE_URL = "https://www.foundit.in/middleware/jobsearch"
+
+    def __init__(self):
+        self.headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+
+    def fetch_jobs(self, keyword: str = "software engineer", location: str = "India", limit: int = 20) -> list:
+        try:
+            payload = {
+                "query": keyword,
+                "locations": [location],
+                "limit": min(limit, 20),
+                "offset": 0,
+            }
+            resp = requests.post(self.BASE_URL, headers=self.headers, json=payload, timeout=30)
+            if resp.status_code != 200:
+                logger.warning(f"[foundit] HTTP {resp.status_code}: {resp.text[:200]}")
+                return []
+            data = resp.json()
+            return data.get("jobSearchResult", []) or data.get("jobs", [])
+        except Exception as e:
+            logger.error(f"[foundit] Fetch failed: {e}")
+            return []
+
+
+def _sync_jsearch(self, keyword: str = "software engineer", limit: int = 20) -> dict:
+    client = JSearchClient()
+    if not client.is_configured():
+        return {"status": "skipped", "source": "jsearch", "reason": "RAPIDAPI_KEY not set"}
+
+    raw_jobs = client.fetch_jobs(keyword=keyword, limit=limit)
+    if not raw_jobs:
+        return {"status": "skipped", "source": "jsearch", "reason": "no jobs returned"}
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    inserted = 0
+    try:
+        for job in raw_jobs:
+            external_id = str(job.get("job_id", ""))[:15]
+            if not external_id:
+                continue
+            job_id = "JOB-JSEARCH-" + external_id
+            title = (job.get("job_title") or "").strip()
+            company = (job.get("employer_name") or "").strip()
+            city = job.get("job_city") or ""
+            state = job.get("job_state") or ""
+            country = job.get("job_country") or "India"
+            location = ", ".join([x for x in [city, state, country] if x]) or "India"
+            description = (job.get("job_description") or "")[:5000]
+
+            if not title or not company:
+                continue
+
+            try:
+                cur.execute("""
+                    INSERT INTO charvak_jobs
+                    (job_id, title, company, location, description, salary, status, source, posted_date, raw_json)
+                    VALUES (%s, %s, %s, %s, %s, %s, 'active', 'jsearch', %s, %s)
+                    ON CONFLICT (job_id) DO NOTHING
+                """, (job_id, title, company, location, description, "",
+                      job.get("job_posted_at_datetime_utc", "")[:10] if job.get("job_posted_at_datetime_utc") else "",
+                      json.dumps(job)))
+                if cur.rowcount > 0:
+                    inserted += 1
+            except Exception as e:
+                logger.error(f"[jsearch] insert failed for {title[:40]}: {e}")
+        conn.commit()
+    finally:
+        cur.close(); conn.close()
+    return {"status": "success", "source": "jsearch", "inserted": inserted}
+
+
+def _sync_foundit(self, keyword: str = "software engineer", limit: int = 20) -> dict:
+    client = FounditClient()
+    try:
+        raw_jobs = client.fetch_jobs(keyword=keyword, limit=limit)
+    except Exception as e:
+        return {"status": "skipped", "source": "foundit", "reason": "error: " + str(e)[:100]}
+
+    if not raw_jobs:
+        return {"status": "skipped", "source": "foundit", "reason": "no jobs (API blocked or empty)"}
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    inserted = 0
+    try:
+        for job in raw_jobs:
+            external_id = str(job.get("jobId") or job.get("id") or "")[:15]
+            if not external_id:
+                continue
+            job_id = "JOB-FOUNDIT-" + external_id
+            title = (job.get("title") or "").strip()
+            company = (job.get("companyName") or job.get("company") or "").strip()
+            location = job.get("location") or "India"
+            description = (job.get("description") or job.get("jobDescription") or "")[:5000]
+
+            if not title or not company:
+                continue
+
+            try:
+                cur.execute("""
+                    INSERT INTO charvak_jobs
+                    (job_id, title, company, location, description, status, source, raw_json)
+                    VALUES (%s, %s, %s, %s, %s, 'active', 'foundit', %s)
+                    ON CONFLICT (job_id) DO NOTHING
+                """, (job_id, title, company, location, description, json.dumps(job)))
+                if cur.rowcount > 0:
+                    inserted += 1
+            except Exception as e:
+                logger.error(f"[foundit] insert failed for {title[:40]}: {e}")
+        conn.commit()
+    finally:
+        cur.close(); conn.close()
+    return {"status": "success", "source": "foundit", "inserted": inserted}
+
+
+# Attach new methods to existing instance
+job_aggregator.sync_jsearch = _sync_jsearch.__get__(job_aggregator, JobAggregatorEngine)
+job_aggregator.sync_foundit = _sync_foundit.__get__(job_aggregator, JobAggregatorEngine)
+
+# Extend refresh_all_sources to include new sources
+_original_refresh = job_aggregator.refresh_all_sources
+
+def _refresh_all_v2(self, keyword: str = "software engineer") -> dict:
+    results = _original_refresh(keyword=keyword)
+    for source_name, method_name in [
+        ("jsearch", "sync_jsearch"),
+        ("foundit", "sync_foundit"),
+    ]:
+        try:
+            method = getattr(self, method_name, None)
+            if method:
+                results[source_name] = method(keyword=keyword)
+            else:
+                results[source_name] = {"status": "unavailable"}
+        except Exception as e:
+            logger.error(f"[{source_name}] failed: {e}")
+            results[source_name] = {"status": "error", "message": str(e)[:200]}
+    return results
+
+job_aggregator.refresh_all_sources = _refresh_all_v2.__get__(job_aggregator, JobAggregatorEngine)
+
+logger.info("[job_aggregator] JSearch + Foundit clients attached (Session 132)")
