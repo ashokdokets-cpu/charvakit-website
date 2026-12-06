@@ -12840,10 +12840,11 @@ async def api_integrity_event(request: Request):
     Body: {email, assessment_id, event_type, metadata (optional)}
     The caller must own the assessment.
     """
-    # Session 127: college students accepted for integrity events (bypass main-site auth)
+    # Session 127 + Session 129: college students AND admins accepted for integrity events
     import auth_utils
     _college_student = auth_utils.get_student_from_session(request)
-    if _college_student:
+    _college_admin = auth_utils.get_admin_from_session(request)
+    if _college_student or _college_admin:
         return {"status": "success", "note": "college session accepted"}
 
     try:
@@ -16791,6 +16792,21 @@ async def versant_section(session_id: str, section_index: int):
 async def generate_mcq(request: Request):
     """Generate MCQ questions (Session G6: credit-gated)."""
     data = await request.json()
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    _college_admin = auth_utils.get_admin_from_session(request)
+
+    if _college_student or _college_admin:
+        # College users: free access
+        _user = _college_student or _college_admin
+        _email = _user.get("email") or _user.get("student_id") or _user.get("admin_id")
+        return advanced_assessment_engine.generate_mcq_questions(
+            data.get("category"),
+            data.get("topic"),
+            data.get("count", 10),
+            _email
+        )
+
     email = (data.get("email") or "").strip().lower()
     if not email:
         return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})
@@ -17485,11 +17501,61 @@ async def admin_roles_page(request: Request):
 
 @app.get("/versant", response_class=HTMLResponse)
 async def versant_page(request: Request):
-    return template_response("versant.html", request, "Versant English Assessment - Charvak")
+    """Versant English Assessment — accepts admin OR student."""
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+
+    college_email = None
+    student_id = None
+    if student:
+        college_email = student.get("email")
+        student_id = student.get("student_id")
+    elif admin:
+        college_email = admin.get("email")
+        student_id = admin.get("admin_id")
+
+    try:
+        return templates.TemplateResponse("versant.html", {
+            "request": request,
+            "college": college,
+            "student": student,
+            "admin": admin,
+            "college_email": college_email,
+            "student_id": student_id,
+        })
+    except Exception:
+        return template_response("versant.html", request, "Versant English Assessment - Charvak")
 
 @app.get("/mcq", response_class=HTMLResponse)
 async def mcq_page(request: Request):
-    return template_response("mcq.html", request, "MCQ Assessment - Charvak")
+    """MCQ Assessment — accepts admin OR student."""
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+
+    college_email = None
+    student_id = None
+    if student:
+        college_email = student.get("email")
+        student_id = student.get("student_id")
+    elif admin:
+        college_email = admin.get("email")
+        student_id = admin.get("admin_id")
+
+    try:
+        return templates.TemplateResponse("mcq.html", {
+            "request": request,
+            "college": college,
+            "student": student,
+            "admin": admin,
+            "college_email": college_email,
+            "student_id": student_id,
+        })
+    except Exception:
+        return template_response("mcq.html", request, "MCQ Assessment - Charvak")
 
 @app.get("/company-patterns", response_class=HTMLResponse)
 async def company_patterns_page(request: Request):
@@ -17507,12 +17573,15 @@ async def get_versant_section(section_id: str):
 @app.post("/api/versant/record-audio")
 async def record_audio(request: Request):
     """Upload audio for one Versant question; Whisper transcribes it. Charges 3 credits."""
-    # Extract auth from form field `email` and require a valid token
+    # Session 129: college students bypass main-site auth
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
     _form_for_auth = await request.form()
     _auth_email = (_form_for_auth.get("email") or "").strip().lower()
-    if not _auth_email:
-        return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})
-    require_auth_for_email(request, _auth_email)
+    if not _college_student:
+        if not _auth_email:
+            return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})
+        require_auth_for_email(request, _auth_email)
 
     content_type = request.headers.get("content-type", "")
     if "multipart/form-data" not in content_type:
@@ -17561,6 +17630,24 @@ async def record_audio(request: Request):
 async def submit_text(request: Request):
     """Save a typed answer (used for Summary & Opinion). Charges 5 credits."""
     data = await request.json()
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    _college_admin = auth_utils.get_admin_from_session(request)
+
+    if _college_student or _college_admin:
+        # College users: free access (skip credit + auth)
+        result = cbt_versant.save_text_answer(
+            data.get("session_id"),
+            data.get("section_id"),
+            data.get("question_id"),
+            data.get("question_text") or "",
+            data.get("answer") or data.get("answer_text") or "",
+        )
+        if result.get("status") == "success":
+            result["credits_remaining"] = 999999
+            result["college_session"] = True
+        return result
+
     from credit_guard import require_credits_from_data
     guard = require_credits_from_data(data, "versant_submit_text")
     if guard.get("status") != "success":
@@ -17584,6 +17671,21 @@ async def submit_text(request: Request):
 async def versant_complete(request: Request):
     """Complete the test: score all answers + return band score. Charges 15 credits."""
     data = await request.json()
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    _college_admin = auth_utils.get_admin_from_session(request)
+
+    if _college_student or _college_admin:
+        # College users: free access
+        session_id = data.get("session_id")
+        if not session_id:
+            return JSONResponse({"status": "error", "message": "session_id required"}, status_code=400)
+        result = cbt_versant.complete_session(session_id)
+        if result.get("status") == "success":
+            result["credits_remaining"] = 999999
+            result["college_session"] = True
+        return result
+
     from credit_guard import require_credits_from_data
     guard = require_credits_from_data(data, "versant_complete")
     if guard.get("status") != "success":
@@ -17610,7 +17712,12 @@ async def versant_session_get(session_id: str):
 @app.get("/api/versant/sections")
 async def versant_sections_list(request: Request):
     """List all Versant sections with metadata."""
-    require_auth(request)
+    # Session 129: college students AND admins bypass main-site auth
+    import auth_utils
+    _student = auth_utils.get_student_from_session(request)
+    _admin = auth_utils.get_admin_from_session(request)
+    if not (_student or _admin):
+        require_auth(request)
     return cbt_versant.get_all_sections()
 
 
@@ -17872,6 +17979,21 @@ from ai_versant import ai_versant
 async def start_versant_session(request: Request):
     """Create a new Versant session (DB-backed). Charges 20 credits."""
     data = await request.json()
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    _college_admin = auth_utils.get_admin_from_session(request)
+
+    if _college_student or _college_admin:
+        # College students AND admins: free access
+        _user = _college_student or _college_admin
+        _email = _user.get("email") or _user.get("student_id") or _user.get("admin_id")
+        result = cbt_versant.create_session(_email)
+        if result.get("status") == "success":
+            result["credits_deducted"] = 0
+            result["credits_remaining"] = 999999
+            result["college_session"] = True
+        return result
+
     from credit_guard import require_credits_from_data
     guard = require_credits_from_data(data, "versant_start_session")
     if guard.get("status") != "success":
@@ -19598,6 +19720,17 @@ from elevenlabs_voice import elevenlabs_voice
 @app.post("/api/voice/tts")
 async def text_to_speech(request: Request):
     data = await request.json()
+    import auth_utils
+    _college_student = auth_utils.get_student_from_session(request)
+    _college_admin = auth_utils.get_admin_from_session(request)
+
+    if _college_student or _college_admin:
+        # College users: free access
+        return elevenlabs_voice.text_to_speech(
+            data.get("text"),
+            data.get("voice_id")
+        )
+
     email = (data.get("email") or "").strip().lower()
     if not email:
         return JSONResponse(status_code=401, content={"status": "error", "message": "Login required. Please log in and try again.", "login_url": "/login"})

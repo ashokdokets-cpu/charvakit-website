@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Versant English Assessment{% endblock %}
 {% block content %}
+<script>
+// Session 129: bridge college session to localStorage for versant
+(function() {
+  var collegeEmail = "{{ college_email or '' }}";
+  var collegeStudentId = "{{ student_id or '' }}";
+  if (collegeEmail || collegeStudentId) {
+    var token = "college:" + (collegeStudentId || collegeEmail);
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("charvak_token", token);
+    if (collegeEmail) localStorage.setItem("userEmail", collegeEmail);
+    console.log("[bridge] versant populated:", token);
+  }
+})();
+</script>
 <style>
   .vs-hero { background: linear-gradient(135deg, #3ba591 0%, #2a8070 100%); color: #fff; padding: 40px 0; }
   .vs-hero h1 { font-weight: 700; }

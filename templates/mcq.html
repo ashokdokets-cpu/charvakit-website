@@ -23,6 +23,20 @@
     </style>
 </head>
 <body>
+<script>
+// Session 129: bridge college session to localStorage for mcq
+(function() {
+  var collegeEmail = "{{ college_email or '' }}";
+  var collegeStudentId = "{{ student_id or '' }}";
+  if (collegeEmail || collegeStudentId) {
+    var token = "college:" + (collegeStudentId || collegeEmail);
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("charvak_token", token);
+    if (collegeEmail) localStorage.setItem("userEmail", collegeEmail);
+    console.log("[bridge] mcq populated:", token);
+  }
+})();
+</script>
     <div class="hero text-center">
         <h1 data-i18n="mcq.title">📝 MCQ Assessment</h1>
         <p data-i18n="mcq.subtitle">210 Questions | 21 Topics | Market Standard</p>

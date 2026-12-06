@@ -1202,7 +1202,12 @@ window.addEventListener('charvak:401', function(e) {
     if (reqUrl.indexOf('/api/auth/me') !== -1
         || reqUrl.indexOf('/api/credits') !== -1
         || reqUrl.indexOf('/api/payment') !== -1
-        || reqUrl.indexOf('/api/region') !== -1) return;
+        || reqUrl.indexOf('/api/region') !== -1
+        || reqUrl.indexOf('/api/versant') !== -1
+        || reqUrl.indexOf('/api/mcq') !== -1
+        || reqUrl.indexOf('/api/assessment') !== -1
+        || reqUrl.indexOf('/api/voice') !== -1
+        || reqUrl.indexOf('/api/integrity') !== -1) return;
     var next = encodeURIComponent(window.location.pathname + window.location.search);
     window.location.href = d.login_url ? d.login_url : ('/login?next=' + next);
 });

@@ -204,6 +204,15 @@ backups/
 !scripts/_pdf_helpers.py
 !scripts/generate_employer_onepager.py
 !scripts/generate_institution_onepager.py
+!scripts/migrate_coding.py
+!scripts/seed_coding_problems.py
+!scripts/backfill_starters.py
+!scripts/add_prod_admin.py
+!scripts/render_run.ps1
+!scripts/check_job_status.ps1
+!scripts/quick_db_check.ps1
+!scripts/prod_smoke_test.ps1
+!scripts/verify_prod_cleanup.ps1
 *.bak
 *.delete-bak
 _apply_*.ps1
