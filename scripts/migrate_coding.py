@@ -69,3 +69,53 @@ conn.commit()
 cur.close()
 conn.close()
 print("\n🎉 Migration complete")
+
+# ============================================================
+# SESSION 128: Gamification tables
+# ============================================================
+print("\n=== Session 128 tables ===")
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS charvak_coding_badges (
+    badge_id       TEXT PRIMARY KEY,
+    student_id     TEXT NOT NULL,
+    badge_key      TEXT NOT NULL,
+    badge_name     TEXT NOT NULL,
+    badge_icon     TEXT,
+    awarded_at     TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(student_id, badge_key)
+)
+""")
+cur.execute("CREATE INDEX IF NOT EXISTS idx_badges_student ON charvak_coding_badges(student_id)")
+cur.execute("CREATE INDEX IF NOT EXISTS idx_badges_key ON charvak_coding_badges(badge_key)")
+print("✅ charvak_coding_badges")
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS charvak_student_streaks (
+    student_id     TEXT PRIMARY KEY,
+    current_streak INTEGER DEFAULT 0,
+    longest_streak INTEGER DEFAULT 0,
+    last_activity  DATE,
+    total_days     INTEGER DEFAULT 0,
+    updated_at     TIMESTAMPTZ DEFAULT NOW()
+)
+""")
+print("✅ charvak_student_streaks")
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS charvak_suite_usage_log (
+    log_id         TEXT PRIMARY KEY,
+    student_id     TEXT NOT NULL,
+    college_slug   TEXT,
+    feature        TEXT NOT NULL,
+    detail         JSONB DEFAULT '{}'::jsonb,
+    used_at        TIMESTAMPTZ DEFAULT NOW()
+)
+""")
+cur.execute("CREATE INDEX IF NOT EXISTS idx_suite_usage_student ON charvak_suite_usage_log(student_id)")
+cur.execute("CREATE INDEX IF NOT EXISTS idx_suite_usage_college ON charvak_suite_usage_log(college_slug)")
+cur.execute("CREATE INDEX IF NOT EXISTS idx_suite_usage_feature ON charvak_suite_usage_log(feature)")
+print("✅ charvak_suite_usage_log")
+
+conn.commit()
+print("\n🎉 Session 128 migration complete")
