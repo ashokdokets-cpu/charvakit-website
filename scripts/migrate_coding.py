@@ -66,9 +66,6 @@ CREATE TABLE IF NOT EXISTS charvak_coding_progress (
 print("✅ charvak_coding_progress created")
 
 conn.commit()
-cur.close()
-conn.close()
-print("\n🎉 Migration complete")
 
 # ============================================================
 # SESSION 128: Gamification tables
@@ -119,3 +116,9 @@ print("✅ charvak_suite_usage_log")
 
 conn.commit()
 print("\n🎉 Session 128 migration complete")
+
+cur.close()
+conn.close()
+print("\n🎉 Migration complete")
+
+# ============================================================
