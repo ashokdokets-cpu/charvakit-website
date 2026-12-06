@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Global Exam Preparation Center - Charvak{% endblock %}
 {% block content %}
+<script>
+// Session 129: bridge college session to localStorage for exam-prep
+(function() {
+  var collegeEmail = "{{ college_email or '' }}";
+  var collegeStudentId = "{{ student_id or '' }}";
+  if (collegeEmail || collegeStudentId) {
+    var token = "college:" + (collegeStudentId || collegeEmail);
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("charvak_token", token);
+    if (collegeEmail) localStorage.setItem("userEmail", collegeEmail);
+    console.log("[bridge] exam-prep populated:", token);
+  }
+})();
+</script>
 <div class="page-hero bg-gradient-primary text-white py-5">
     <div class="container py-4 text-center">
         <h1 class="display-4 fw-bold" data-i18n="exam_prep.title">Global Exam Preparation Center</h1>

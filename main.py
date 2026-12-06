@@ -287,7 +287,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Content-Security-Policy"] = "default-src 'self' * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://cdn.razorpay.com; img-src 'self' data: blob: https: *; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://api.openai.com https://www.google-analytics.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com; frame-src 'self' https://api.razorpay.com https://www.paypal.com https://checkout.razorpay.com; frame-ancestors 'self'"
+        response.headers["Content-Security-Policy"] = "default-src 'self' * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://cdn.razorpay.com; img-src 'self' data: blob: https: *; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://api.openai.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://cdn.jsdelivr.net https://esm.sh https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com; frame-src 'self' https://api.razorpay.com https://www.paypal.com https://checkout.razorpay.com; frame-ancestors 'self'"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -15657,8 +15657,23 @@ async def notification_stats():
 
 @app.get("/exam-prep", response_class=HTMLResponse)
 async def exam_prep_page(request: Request):
-    """Global Exam Preparation Center."""
-    return template_response("exam-prep.html", request, "Global Exam Preparation Center - Charvak")
+    """Global Exam Preparation Center — college-aware."""
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    college_email = student.get("email") if student else None
+    student_id = student.get("student_id") if student else None
+
+    try:
+        return templates.TemplateResponse("exam-prep.html", {
+            "request": request,
+            "college": college,
+            "student": student,
+            "college_email": college_email,
+            "student_id": student_id,
+        })
+    except Exception:
+        return template_response("exam-prep.html", request, "Global Exam Preparation Center - Charvak")
 
 @app.get("/api/exam/categories")
 async def exam_categories():
