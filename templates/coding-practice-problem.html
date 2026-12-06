@@ -36,9 +36,8 @@
       </div>
     </div>
 
-    <!-- RIGHT: Editor + Results -->
+    <!-- RIGHT: CodeMirror Editor + Results -->
     <div class="col-lg-7">
-      <!-- Toolbar -->
       <div class="card border-0 shadow-sm">
         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
           <div class="d-flex gap-2 align-items-center">
@@ -49,29 +48,23 @@
               <option value="javascript">JavaScript</option>
               <option value="go">Go</option>
             </select>
-            <button id="runBtn" class="btn btn-sm btn-outline-light">&#9654; Run</button>
-            <button id="submitBtn" class="btn btn-sm btn-success">&#10003; Submit</button>
+            <button id="runBtn" class="btn btn-sm btn-outline-light" title="Ctrl+Enter">▶ Run</button>
+            <button id="submitBtn" class="btn btn-sm btn-success" title="Ctrl+Shift+Enter">✓ Submit</button>
           </div>
           <a href="#" id="resetBtn" class="text-white small text-decoration-none">Reset</a>
         </div>
         <div class="card-body p-0">
-          <textarea id="codeEditor" spellcheck="false"
-            style="width:100%;min-height:400px;max-height:60vh;background:#1e1e1e;color:#d4d4d4;border:none;outline:none;padding:12px 16px;font-family:'Courier New',Consolas,monospace;font-size:14px;line-height:1.5;tab-size:4;white-space:pre;resize:vertical;"
-            placeholder="Write your code here..."></textarea>
+          <div id="editorMount" style="min-height:400px;max-height:60vh;overflow:auto;"></div>
         </div>
       </div>
 
-      <!-- Custom Input -->
       <div class="card border-0 shadow-sm mt-3">
         <div class="card-header bg-light small text-muted py-2">Custom Input (only for Run)</div>
         <div class="card-body p-2">
-          <textarea id="customInput" class="form-control border-0"
-            style="font-family:monospace;min-height:60px;"
-            placeholder="Enter stdin to test..."></textarea>
+          <textarea id="customInput" class="form-control border-0" style="font-family:monospace;min-height:60px;" placeholder="Enter stdin to test..."></textarea>
         </div>
       </div>
 
-      <!-- Results Panel -->
       <div class="card border-0 shadow-sm mt-3 d-none" id="resultsPanel">
         <div class="card-header bg-dark text-white py-2">
           <span id="verdictBadge" class="badge">—</span>
@@ -85,138 +78,205 @@
   </div>
 </div>
 
-<script>
-(function() {
-  const starters = {{ problem.starter_code|tojson }};
-  const problemId = "{{ problem.problem_id }}";
-
-  const langSelect = document.getElementById('languageSelect');
-  const editor = document.getElementById('codeEditor');
-  const customInput = document.getElementById('customInput');
-  const resultsPanel = document.getElementById('resultsPanel');
-  const resultsList = document.getElementById('resultsList');
-  const verdictBadge = document.getElementById('verdictBadge');
-  const statsLine = document.getElementById('statsLine');
-
-  let currentLang = localStorage.getItem('cp_last_lang') || 'python';
-  if (starters[currentLang]) langSelect.value = currentLang;
-
-  function loadCode() {
-    const saved = localStorage.getItem('cp_code_' + problemId + '_' + currentLang);
-    editor.value = saved !== null ? saved : (starters[currentLang] || '');
+<script type="importmap">
+{
+  "imports": {
+    "@codemirror/state": "https://esm.sh/@codemirror/state@6.4.1",
+    "@codemirror/view": "https://esm.sh/@codemirror/view@6.26.3",
+    "@codemirror/language": "https://esm.sh/@codemirror/language@6.10.1",
+    "@codemirror/commands": "https://esm.sh/@codemirror/commands@6.3.3",
+    "@codemirror/theme-one-dark": "https://esm.sh/@codemirror/theme-one-dark@6.1.2",
+    "@codemirror/lang-python": "https://esm.sh/@codemirror/lang-python@6.1.6",
+    "@codemirror/lang-java": "https://esm.sh/@codemirror/lang-java@6.0.1",
+    "@codemirror/lang-cpp": "https://esm.sh/@codemirror/lang-cpp@6.0.2",
+    "@codemirror/lang-javascript": "https://esm.sh/@codemirror/lang-javascript@6.2.2"
   }
-  loadCode();
+}
+</script>
 
-  editor.addEventListener('input', () => {
-    localStorage.setItem('cp_code_' + problemId + '_' + currentLang, editor.value);
+<script type="module">
+import { EditorState } from '@codemirror/state';
+import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view';
+import { defaultKeymap, indentWithTab } from '@codemirror/commands';
+import { oneDark } from '@codemirror/theme-one-dark';
+import { python } from '@codemirror/lang-python';
+import { java } from '@codemirror/lang-java';
+import { cpp } from '@codemirror/lang-cpp';
+import { javascript } from '@codemirror/lang-javascript';
+
+const starters = {{ problem.starter_code|tojson }};
+const problemId = "{{ problem.problem_id }}";
+
+const langSelect = document.getElementById('languageSelect');
+const editorMount = document.getElementById('editorMount');
+const customInput = document.getElementById('customInput');
+const resultsPanel = document.getElementById('resultsPanel');
+const resultsList = document.getElementById('resultsList');
+const verdictBadge = document.getElementById('verdictBadge');
+const statsLine = document.getElementById('statsLine');
+
+let currentLang = localStorage.getItem('cp_last_lang') || 'python';
+if (starters[currentLang]) langSelect.value = currentLang;
+
+function langExt(lang) {
+  if (lang === 'python') return python();
+  if (lang === 'java') return java();
+  if (lang === 'cpp') return cpp();
+  if (lang === 'javascript') return javascript();
+  return python();
+}
+
+let view = new EditorView({
+  state: EditorState.create({
+    doc: starters[currentLang] || '',
+    extensions: [
+      lineNumbers(),
+      highlightActiveLine(),
+      keymap.of([...defaultKeymap, indentWithTab]),
+      langExt(currentLang),
+      oneDark,
+      EditorView.updateListener.of(u => {
+        if (u.docChanged) {
+          localStorage.setItem('cp_code_' + problemId + '_' + currentLang, u.state.doc.toString());
+        }
+      })
+    ]
+  }),
+  parent: editorMount,
+});
+
+function recreateEditor(newLang) {
+  view.destroy();
+  const saved = localStorage.getItem('cp_code_' + problemId + '_' + newLang);
+  view = new EditorView({
+    state: EditorState.create({
+      doc: saved !== null ? saved : (starters[newLang] || ''),
+      extensions: [
+        lineNumbers(),
+        highlightActiveLine(),
+        keymap.of([...defaultKeymap, indentWithTab]),
+        langExt(newLang),
+        oneDark,
+        EditorView.updateListener.of(u => {
+          if (u.docChanged) {
+            localStorage.setItem('cp_code_' + problemId + '_' + newLang, u.state.doc.toString());
+          }
+        })
+      ]
+    }),
+    parent: editorMount,
   });
+}
 
-  editor.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const s = editor.selectionStart, en = editor.selectionEnd;
-      editor.value = editor.value.substring(0, s) + '    ' + editor.value.substring(en);
-      editor.selectionStart = editor.selectionEnd = s + 4;
-    }
+langSelect.addEventListener('change', () => {
+  currentLang = langSelect.value;
+  localStorage.setItem('cp_last_lang', currentLang);
+  recreateEditor(currentLang);
+});
+
+document.getElementById('resetBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  if (!confirm('Reset code to starter?')) return;
+  localStorage.removeItem('cp_code_' + problemId + '_' + currentLang);
+  recreateEditor(currentLang);
+});
+
+function renderResults(data, mode) {
+  resultsPanel.classList.remove('d-none');
+  if (mode === 'run') {
+    verdictBadge.textContent = 'OUTPUT';
+    verdictBadge.className = 'badge bg-info';
+    statsLine.textContent = data.time_s ? ' • ' + (data.time_s * 1000).toFixed(0) + 'ms' : '';
+    const out = (data.stdout || '(empty)').replace(/</g, '&lt;');
+    const err = (data.stderr || '').replace(/</g, '&lt;');
+    resultsList.innerHTML = '<pre class="bg-light p-2 rounded small mb-0" style="white-space:pre-wrap;">' + out + (err ? '\n\n[stderr]\n' + err : '') + '</pre>';
+    return;
+  }
+  const ok = data.verdict === 'accepted';
+  verdictBadge.textContent = (data.verdict || 'ERROR').toUpperCase().replace(/_/g, ' ');
+  verdictBadge.className = 'badge ' + (ok ? 'bg-success' : 'bg-danger');
+  statsLine.textContent = data.tests_total ? ' • ' + data.tests_passed + '/' + data.tests_total + ' tests' : '';
+
+  const details = data.details || [];
+  resultsList.innerHTML = '';
+  if (details.length === 0) {
+    resultsList.innerHTML = '<div class="alert alert-info mb-0 small">' + (data.message || 'No details') + '</div>';
+    return;
+  }
+  details.forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'border rounded p-2 mb-1 small ' + (c.passed ? 'border-success' : 'border-danger');
+    const out = (c.stdout || '').replace(/</g, '&lt;');
+    const exp = (c.expected || '').replace(/</g, '&lt;');
+    const err = (c.stderr || '').replace(/</g, '&lt;');
+    div.innerHTML = '<div class="d-flex justify-content-between"><strong>Case ' + (i + 1) + '</strong>' +
+      '<span class="badge ' + (c.passed ? 'bg-success' : 'bg-danger') + '">' + (c.passed ? 'PASS' : 'FAIL') + '</span></div>' +
+      '<div class="mt-1"><span class="text-muted">Output:</span> <code>' + (out || '(empty)') + '</code></div>' +
+      (!c.passed ? '<div><span class="text-muted">Expected:</span> <code>' + exp + '</code></div>' : '') +
+      (err ? '<div class="text-danger mt-1"><code>' + err.substring(0, 200) + '</code></div>' : '');
+    resultsList.appendChild(div);
   });
+}
 
-  langSelect.addEventListener('change', () => {
-    currentLang = langSelect.value;
-    localStorage.setItem('cp_last_lang', currentLang);
-    loadCode();
-  });
+async function callApi(mode) {
+  const code = view.state.doc.toString();
+  if (!code.trim()) {
+    alert('Please write some code before ' + mode);
+    return;
+  }
+  const btn = mode === 'run' ? document.getElementById('runBtn') : document.getElementById('submitBtn');
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '...';
 
-  document.getElementById('resetBtn').addEventListener('click', (e) => {
-    e.preventDefault();
-    if (!confirm('Reset code to starter?')) return;
-    localStorage.removeItem('cp_code_' + problemId + '_' + currentLang);
-    editor.value = starters[currentLang] || '';
-  });
-
-  function renderResults(data, mode) {
-    resultsPanel.classList.remove('d-none');
-    if (mode === 'run') {
-      verdictBadge.textContent = 'OUTPUT';
-      verdictBadge.className = 'badge bg-info';
-      statsLine.textContent = data.time_s ? ' • ' + (data.time_s * 1000).toFixed(0) + 'ms' : '';
-      const out = (data.stdout || '(empty)').replace(/</g, '&lt;');
-      const err = (data.stderr || '').replace(/</g, '&lt;');
-      resultsList.innerHTML = '<pre class="bg-light p-2 rounded small mb-0" style="white-space:pre-wrap;">' + out + (err ? '\\n\\n[stderr]\\n' + err : '') + '</pre>';
-      return;
-    }
-    const ok = data.verdict === 'accepted';
-    verdictBadge.textContent = (data.verdict || 'ERROR').toUpperCase().replace(/_/g, ' ');
-    verdictBadge.className = 'badge ' + (ok ? 'bg-success' : 'bg-danger');
-    statsLine.textContent = data.tests_total ? ' • ' + data.tests_passed + '/' + data.tests_total + ' tests' : '';
-
-    const details = data.details || [];
-    resultsList.innerHTML = '';
-    if (details.length === 0) {
-      resultsList.innerHTML = '<div class="alert alert-info mb-0 small">' + (data.message || 'No details') + '</div>';
-      return;
-    }
-    details.forEach((c, i) => {
-      const div = document.createElement('div');
-      div.className = 'border rounded p-2 mb-1 small ' + (c.passed ? 'border-success' : 'border-danger');
-      const out = (c.stdout || '').replace(/</g, '&lt;');
-      const exp = (c.expected || '').replace(/</g, '&lt;');
-      const err = (c.stderr || '').replace(/</g, '&lt;');
-      div.innerHTML = '<div class="d-flex justify-content-between"><strong>Case ' + (i + 1) + '</strong>' +
-        '<span class="badge ' + (c.passed ? 'bg-success' : 'bg-danger') + '">' + (c.passed ? 'PASS' : 'FAIL') + '</span></div>' +
-        '<div class="mt-1"><span class="text-muted">Output:</span> <code>' + (out || '(empty)') + '</code></div>' +
-        (!c.passed ? '<div><span class="text-muted">Expected:</span> <code>' + exp + '</code></div>' : '') +
-        (err ? '<div class="text-danger mt-1"><code>' + err.substring(0, 200) + '</code></div>' : '');
-      resultsList.appendChild(div);
+  try {
+    const url = mode === 'run' ? '/api/coding/run' : '/api/coding/submit';
+    const body = mode === 'run'
+      ? { language: currentLang, code: code, stdin: customInput.value }
+      : { problem_id: problemId, language: currentLang, code: code };
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     });
-  }
 
-  async function callApi(mode) {
-    const code = editor.value;
-    console.log('[coding] callApi', mode, 'code length:', code.length);
-    if (!code.trim()) {
-      alert('Please write some code before ' + mode);
+    if (resp.status === 401) {
+      resultsPanel.classList.remove('d-none');
+      verdictBadge.textContent = 'LOGIN REQUIRED';
+      verdictBadge.className = 'badge bg-warning text-dark';
+      statsLine.textContent = '';
+      resultsList.innerHTML = '<div class="alert alert-warning mb-0 small"><strong>Please log in.</strong><br><a href="/college/login" class="btn btn-sm btn-primary mt-2">Log in</a></div>';
       return;
     }
-    const btn = mode === 'run' ? document.getElementById('runBtn') : document.getElementById('submitBtn');
-    const orig = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Running...';
 
-    try {
-      const url = mode === 'run' ? '/api/coding/run' : '/api/coding/submit';
-      const body = mode === 'run'
-        ? { language: currentLang, code: code, stdin: customInput.value }
-        : { problem_id: problemId, language: currentLang, code: code };
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      console.log('[coding] Response:', resp.status);
-      if (resp.status === 401) {
-        resultsPanel.classList.remove('d-none');
-        verdictBadge.textContent = 'LOGIN REQUIRED';
-        verdictBadge.className = 'badge bg-warning text-dark';
-        statsLine.textContent = '';
-        resultsList.innerHTML = '<div class="alert alert-warning mb-0 small"><strong>Please log in.</strong><br><a href="/college/login" class="btn btn-sm btn-primary mt-2">Log in</a></div>';
-        return;
-      }
-      const data = await resp.json();
-      console.log('[coding] Data:', data);
-      renderResults(data, mode);
-    } catch (err) {
-      console.error('[coding] Error:', err);
-      resultsPanel.classList.remove('d-none');
-      verdictBadge.textContent = 'ERROR';
-      verdictBadge.className = 'badge bg-danger';
-      statsLine.textContent = '';
-      resultsList.innerHTML = '<div class="alert alert-danger mb-0 small">' + err.message + '</div>';
-    } finally {
-      btn.disabled = false; btn.textContent = orig;
+    const data = await resp.json();
+    renderResults(data, mode);
+  } catch (err) {
+    resultsPanel.classList.remove('d-none');
+    verdictBadge.textContent = 'ERROR';
+    verdictBadge.className = 'badge bg-danger';
+    resultsList.innerHTML = '<div class="alert alert-danger mb-0 small">' + err.message + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+document.getElementById('runBtn').addEventListener('click', () => callApi('run'));
+document.getElementById('submitBtn').addEventListener('click', () => callApi('submit'));
+
+// Ctrl+Enter to Run, Ctrl+Shift+Enter to Submit
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'Enter') {
+    e.preventDefault();
+    if (e.shiftKey) {
+      callApi('submit');
+    } else {
+      callApi('run');
     }
   }
+});
 
-  document.getElementById('runBtn').addEventListener('click', () => callApi('run'));
-  document.getElementById('submitBtn').addEventListener('click', () => callApi('submit'));
-})();
+console.log('[codemirror] Editor ready — language:', currentLang);
 </script>
 {% endblock %}

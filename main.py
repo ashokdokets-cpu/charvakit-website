@@ -287,7 +287,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Content-Security-Policy"] = "default-src 'self' * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://cdn.razorpay.com; img-src 'self' data: blob: https: *; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://api.openai.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://cdn.jsdelivr.net https://esm.sh https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com; frame-src 'self' https://api.razorpay.com https://www.paypal.com https://checkout.razorpay.com; frame-ancestors 'self'"
+        response.headers["Content-Security-Policy"] = "default-src 'self' * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://esm.sh https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://cdn.razorpay.com; img-src 'self' data: blob: https: *; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://api.openai.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://cdn.jsdelivr.net https://esm.sh https://checkout.razorpay.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com; frame-src 'self' https://api.razorpay.com https://www.paypal.com https://checkout.razorpay.com; frame-ancestors 'self'"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -23976,8 +23976,13 @@ async def api_coding_submit(request: Request):
     import auth_utils
 
     student = auth_utils.get_student_from_session(request)
-    if not student:
+    admin = auth_utils.get_admin_from_session(request)
+    if not (student or admin):
         return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    # Resolve user_id: student_id for students, admin_id for admins
+    _user = student or admin
+    _user_id = _user.get("student_id") or _user.get("admin_id") or _user.get("email")
 
     body = await request.json()
     problem_id = body.get("problem_id")
@@ -23988,7 +23993,7 @@ async def api_coding_submit(request: Request):
 
     college = getattr(request.state, "college", None)
     result = coding_practice_engine.submit_solution(
-        student_id=student["student_id"], problem_id=problem_id,
+        student_id=_user_id, problem_id=problem_id,
         language=language, code=code,
         college_slug=college["slug"] if college else None,
     )
@@ -24012,7 +24017,10 @@ async def api_coding_run(request: Request):
     from coding_practice_engine import coding_practice_engine
     import auth_utils
 
-    if not auth_utils.get_student_from_session(request):
+    # Session 130: accept admin OR student
+    student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+    if not (student or admin):
         return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
 
     body = await request.json()
