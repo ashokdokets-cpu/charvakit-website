@@ -10,7 +10,7 @@ class CachedStaticFiles(StarletteStaticFiles):
         response = await super().get_response(path, scope)
         if response.status_code == 200:
             # Short max-age + must-revalidate = browser always revalidates.
-            # Fixes the "?v=2.x footgun" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no more manual version bumps.
+            # Fixes the "?v=2.x footgun" ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no more manual version bumps.
             response.headers["Cache-Control"] = "public, max-age=3600, must-revalidate"
         return response
 from fastapi.templating import Jinja2Templates
@@ -134,7 +134,7 @@ logger = logging.getLogger("charvakit")
 # FASTAPI APP INITIALIZATION
 # ============================================================
 # ============================================================
-# CODING PRACTICE ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â AUTO MIGRATION (Session 125)
+# CODING PRACTICE ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â AUTO MIGRATION (Session 125)
 # Idempotent: safe to run on every startup.
 # ============================================================
 def _ensure_coding_practice_tables():
@@ -197,7 +197,7 @@ def _ensure_coding_practice_tables():
         conn.commit()
         cur.close()
         conn.close()
-        _log.info("ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Coding practice tables ensured")
+        _log.info("ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Coding practice tables ensured")
     except Exception as e:
         _log.warning(f"Coding practice migration failed (non-fatal): {e}")
 
@@ -779,7 +779,7 @@ def require_auth(request: Request) -> Dict:
         if user:
             return user
 
-    # 3. Nothing authenticated ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â reject with clear message
+    # 3. Nothing authenticated ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â reject with clear message
     if not token and not cookie_token:
         raise HTTPException(status_code=401, detail="Authorization required (Bearer token or session cookie)")
     raise HTTPException(status_code=401, detail="Invalid or expired credentials")
@@ -970,19 +970,19 @@ async def products(request: Request):
         {"name": "Dokets VouchAI", "description": "AI-powered escrow platform", "features": ["1% Fee", "34 Languages", "13 Currencies", "WhatsApp"], "link": "/products/dokets-vouchai", "icon": "shield-check", "badge": "Featured"},
         {"name": "Dokets Shop", "description": "Modern e-commerce store solution", "features": ["Easy Setup", "Secure Payments", "Inventory", "Mobile Ready"], "link": "https://dokets.shop", "icon": "cart", "badge": "New"},
         {"name": "Dokets RB", "description": "AI-powered resume builder", "features": ["AI Templates", "ATS-Friendly", "Quick Export", "Multiple Formats"], "link": "https://doketsrb.com", "icon": "file-text", "badge": "New"},
-        {"name": "Voice-to-Web", "description": "Voice ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Live Website in 3 minutes", "features": ["WhatsApp Bot", "34 Languages", "Free Build", "Pro Hosting"], "link": "/voice-to-web", "icon": "mic"},
+        {"name": "Voice-to-Web", "description": "Voice ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Live Website in 3 minutes", "features": ["WhatsApp Bot", "34 Languages", "Free Build", "Pro Hosting"], "link": "/voice-to-web", "icon": "mic"},
         {"name": "Lock-In Breaker", "description": "Cloud cost optimization engine", "features": ["Cloud Audit", "Migration Scripts", "30-50% Savings", "24/7 Monitor"], "link": "/lock-in-breaker", "icon": "lock"},
-        {"name": "Reverse Staffing", "description": "Build projects ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Get verified ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Get hired", "features": ["AI Code Review", "Verified Portfolio", "48hr Placement", "Zero Risk"], "link": "/reverse-staffing", "icon": "people"},
+        {"name": "Reverse Staffing", "description": "Build projects ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Get verified ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Get hired", "features": ["AI Code Review", "Verified Portfolio", "48hr Placement", "Zero Risk"], "link": "/reverse-staffing", "icon": "people"},
         {"name": "AuditBot", "description": "AI security & code health scanner", "features": ["OWASP Scan", "Auto-Fix Patches", "WCAG Check", "10min Scan"], "link": "/auditbot", "icon": "shield"},
-        {"name": "Neural Wireframe", "description": "Sketch ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Production React/Tailwind code", "features": ["Hand-Drawn Input", "AI Vision", "Instant Deploy", "Responsive"], "link": "/neural-wireframe", "icon": "pencil"},
-        {"name": "Skill-Twin", "description": "AI simulation ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Verified skill scorecard", "features": ["AI Assessment", "Verified Badge", "LinkedIn Share", "20+ Stacks"], "link": "/skill-twin", "icon": "robot"},
+        {"name": "Neural Wireframe", "description": "Sketch ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Production React/Tailwind code", "features": ["Hand-Drawn Input", "AI Vision", "Instant Deploy", "Responsive"], "link": "/neural-wireframe", "icon": "pencil"},
+        {"name": "Skill-Twin", "description": "AI simulation ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Verified skill scorecard", "features": ["AI Assessment", "Verified Badge", "LinkedIn Share", "20+ Stacks"], "link": "/skill-twin", "icon": "robot"},
         {"name": "Globalize.ai", "description": "Instant website localization", "features": ["34 Languages", "Cultural Adapt", "Auto-Compliance", "1 Script Tag"], "link": "/globalize", "icon": "globe"},
         {"name": "Micro-Squads", "description": "14-day AI+Human sprint teams", "features": ["72hr Assembly", "AI Managed", "Outcome Pay", "14-Day Sprint"], "link": "/micro-squads", "icon": "calendar-check"},
         {"name": "Agency-Twin", "description": "AI COO for freelancers", "features": ["Auto-Scoping", "Task Delegation", "Auto-Invoicing", "Talent Pool"], "link": "/agency-twin", "icon": "envelope"},
         {"name": "Geo-Compliance Shield", "description": "Cross-border contracts + payouts", "features": ["50+ Countries", "Auto-Contracts", "Escrow Protected", "13 Currencies"], "link": "/geo-compliance", "icon": "file-text"},
-        {"name": "Design-Token Sentinel", "description": "Figma ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â GitHub brand sync", "features": ["Figma Sync", "Auto PRs", "Multi-Domain", "WCAG Check"], "link": "/design-token-sentinel", "icon": "palette"},
-        {"name": "Legacy-Shift", "description": "Old code ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Next.js Jamstack", "features": ["Legacy Parse", "Auto-Convert", "10x Faster", "Auto-Tested"], "link": "/legacy-shift", "icon": "clock-history"},
-        {"name": "Agent-Ready Wrapper", "description": "JSON-LD ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ AI agent storefront", "features": ["Structured Data", "Micro-APIs", "Auto-Sync", "AI Commerce"], "link": "/agent-ready", "icon": "cpu"},
+        {"name": "Design-Token Sentinel", "description": "Figma ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â GitHub brand sync", "features": ["Figma Sync", "Auto PRs", "Multi-Domain", "WCAG Check"], "link": "/design-token-sentinel", "icon": "palette"},
+        {"name": "Legacy-Shift", "description": "Old code ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ Next.js Jamstack", "features": ["Legacy Parse", "Auto-Convert", "10x Faster", "Auto-Tested"], "link": "/legacy-shift", "icon": "clock-history"},
+        {"name": "Agent-Ready Wrapper", "description": "JSON-LD ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ AI agent storefront", "features": ["Structured Data", "Micro-APIs", "Auto-Sync", "AI Commerce"], "link": "/agent-ready", "icon": "cpu"},
         {"name": "Silent-Killer Sentinel", "description": "24/7 monitoring & auto-fix for webhooks", "features": ["5-Min Checks", "Instant Alerts", "Auto-Hotfix"], "link": "/silent-killer", "icon": "activity"},
         {"name": "AI-Slop Quarantine", "description": "Clean AI-generated code bloat & WCAG errors", "features": ["De-Bloat", "Fix Layouts", "WCAG Fix"], "link": "/ai-slop-quarantine", "icon": "recycle"},
         {"name": "Developer Entropy Engine", "description": "Track team skill decay & upskill", "features": ["Code Quality", "Skill Gaps", "Auto-Learning"], "link": "/developer-entropy", "icon": "graph-down"},
@@ -1039,13 +1039,13 @@ async def why_charvak_page(request: Request):
 
 @app.get("/faq", response_class=HTMLResponse)
 async def faq_page(request: Request):
-    """Master FAQ ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 30 answers across 4 audiences."""
+    """Master FAQ ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 30 answers across 4 audiences."""
     return template_response("faq.html", request, "FAQ - Charvak")
 
 
 @app.get("/changelog", response_class=HTMLResponse)
 async def changelog_page(request: Request):
-    """Public changelog ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â every feature shipped, reverse chronological."""
+    """Public changelog ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â every feature shipped, reverse chronological."""
     try:
         from changelog_data import CHANGELOG_DATA
         changelog_data = CHANGELOG_DATA
@@ -1065,7 +1065,7 @@ async def refund(request: Request):
     return template_response("refund.html", request, "Refund & Cancellation Policy")
 
 
-# N3.2 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Post-signup onboarding page
+# N3.2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Post-signup onboarding page
 @app.get("/welcome", response_class=HTMLResponse)
 async def welcome(request: Request):
     return template_response("welcome.html", request, "Welcome to Charvak")
@@ -1137,7 +1137,7 @@ async def report_question(request: Request):
         return JSONResponse({"status": "error", "message": "could not record report"}, status_code=500)
 
 
-# N3.4 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Cron endpoint: send due queued emails
+# N3.4 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Cron endpoint: send due queued emails
 @app.post("/api/cron/send-queued-emails")
 async def cron_send_queued_emails(request: Request):
     """Cron: process pending emails. Requires X-Cron-Secret header."""
@@ -1421,7 +1421,7 @@ async def track_application(request: Request):
 
 @app.get("/ref/{referral_code}")
 async def referral_redirect(referral_code: str, request: Request):
-    """Handle referral link clicks ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â log + redirect to registration with ?ref= param."""
+    """Handle referral link clicks ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â log + redirect to registration with ?ref= param."""
     try:
         source = request.query_params.get("src", "direct")
         result = referral_engine.track_click(referral_code, source)
@@ -1438,7 +1438,7 @@ async def referral_redirect(referral_code: str, request: Request):
 
 @app.get("/referral-dashboard", response_class=HTMLResponse)
 async def referral_dashboard(request: Request):
-    """User's referral dashboard (v2 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â tier progress, conversions, referral link)."""
+    """User's referral dashboard (v2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â tier progress, conversions, referral link)."""
     return template_response("referral-dashboard-v2.html", request, "Referral Dashboard - Charvak")
 
 
@@ -1775,7 +1775,7 @@ async def for_employers(request: Request):
 
 @app.get("/demo", response_class=HTMLResponse)
 async def demo_showcase_page(request: Request):
-    """Live demo showcase ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 5 working URLs."""
+    """Live demo showcase ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 5 working URLs."""
     return template_response("demo.html", request, "See Charvak in Action - Live Demos")
 @app.get("/for-candidates", response_class=HTMLResponse)
 async def for_candidates(request: Request):
@@ -2143,7 +2143,7 @@ async def sync_pull_for_browser(user_id: str, request: Request):
     if owner_email != caller_email and caller_email not in ADMIN_EMAILS:
         raise HTTPException(status_code=403, detail="Forbidden")
 
-    # Now call the real pull (no request ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ no HMAC check, already authenticated)
+    # Now call the real pull (no request ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ no HMAC check, already authenticated)
     return await handle_pull(user_id, None)
 
 @app.post("/api/auth/register")
@@ -2179,7 +2179,7 @@ async def api_register(request: Request, data: RegisterRequest):
                 logger.error(f"Verification email failed: {e}")
                 result["message"] = "Account created! Email verification pending."
 
-            # N3.3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Welcome email + queue follow-ups
+            # N3.3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Welcome email + queue follow-ups
             try:
                 from enhanced_email import enhanced_email
                 enhanced_email.send_welcome(data.email, data.name)
@@ -2300,7 +2300,7 @@ async def api_login(request: Request, data: LoginRequest):
 
 
 # =============================================================================
-# Session 82 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Google OAuth routes
+# Session 82 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Google OAuth routes
 # =============================================================================
 
 @app.get("/api/auth/google/start")
@@ -2422,7 +2422,7 @@ async def google_oauth_unlink(request: Request):
             cur.close(); conn.close()
             return JSONResponse(
                 status_code=400,
-                content={"status": "error", "message": "Cannot unlink ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no password set. Set a password first."}
+                content={"status": "error", "message": "Cannot unlink ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no password set. Set a password first."}
             )
 
         cur.execute(
@@ -4159,7 +4159,6 @@ async def api_share_claim(request: Request):
             }
         except Exception as inner_e:
             try:
-                conn.rollback()
                 cur.close()
                 conn.close()
             except Exception:
@@ -4506,7 +4505,7 @@ def _passport_badge_svg_render(score: int, tier: str, handle: str) -> str:
 async def passport_page(request: Request, handle: str):
     """Public passport page. Owner can view their own private passport."""
     try:
-        # Detect caller (optional ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â anonymous viewers still allowed)
+        # Detect caller (optional ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â anonymous viewers still allowed)
         caller_email = ""
         try:
             caller = require_auth(request)
@@ -4730,7 +4729,7 @@ async def api_drills_streak(request: Request):
 
 
 # =============================================================================
-# Session 81 A3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Engagement Dashboard
+# Session 81 A3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Engagement Dashboard
 # =============================================================================
 
 @app.get("/student/engagement", response_class=HTMLResponse)
@@ -5926,28 +5925,28 @@ async def referral_landing_page(request: Request):
 
 @app.get("/referral/student", response_class=HTMLResponse)
 async def referral_student_page(request: Request):
-    """Student referral program ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â credit rewards + social share."""
+    """Student referral program ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â credit rewards + social share."""
     return template_response("referral-student.html", request,
                              "Student Referral Program - Charvak")
 
 
 @app.get("/referral/institution", response_class=HTMLResponse)
 async def referral_institution_page(request: Request):
-    """Institution referral program ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â tiered commission."""
+    """Institution referral program ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â tiered commission."""
     return template_response("referral-institution.html", request,
                              "Institution Referral Program - Charvak")
 
 
 @app.get("/referral/employer", response_class=HTMLResponse)
 async def referral_employer_page(request: Request):
-    """Employer referral program ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â recurring commission."""
+    """Employer referral program ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â recurring commission."""
     return template_response("referral-employer.html", request,
                              "Employer Referral Program - Charvak")
 
 
 @app.get("/referral/agreement", response_class=HTMLResponse)
 async def referral_agreement_page(request: Request):
-    """Referral Program Agreement ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Version 1.0."""
+    """Referral Program Agreement ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Version 1.0."""
     return template_response("referral-agreement.html", request,
                              "Referral Program Agreement - Charvak")
 
@@ -6753,12 +6752,12 @@ async def generate_invoice(request: Request):
             "service": service,
             "description": "Professional services as per agreement",
             "qty": 1,
-            "rate": f"ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{amount_int}",
-            "amount": f"ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{amount_int}"
+            "rate": f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{amount_int}",
+            "amount": f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{amount_int}"
         }],
-        subtotal=f"ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{amount_int}",
-        gst_amount=f"ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{int(amount_int * 0.18)}",
-        total_amount=f"ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{int(amount_int * 1.18)}",
+        subtotal=f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{amount_int}",
+        gst_amount=f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{int(amount_int * 0.18)}",
+        total_amount=f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{int(amount_int * 1.18)}",
         payment_terms="15"
     )
 
@@ -6904,7 +6903,7 @@ async def verify_payment(request: Request):
             result = {"status": "error", "message": f"Unknown method: {method}"}
         
         if result.get("verified"):
-            logger.info(f"ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Payment verified: {method} - {data.get('order_id')}")
+            logger.info(f"ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Payment verified: {method} - {data.get('order_id')}")
         
         return result
     except HTTPException:
@@ -6924,7 +6923,7 @@ async def razorpay_webhook(request: Request):
 
     Razorpay calls this server-to-server on payment events. This is the safety
     net for the case where the user's browser closed mid-checkout and the
-    client-callback never fired. Idempotent on payment_id ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â safe to receive
+    client-callback never fired. Idempotent on payment_id ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â safe to receive
     the same event twice.
     """
     try:
@@ -6938,7 +6937,7 @@ async def razorpay_webhook(request: Request):
         try:
             payload = json.loads(raw_body.decode("utf-8"))
         except Exception as e:
-            logger.error(f"Razorpay webhook: invalid JSON ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â {e}")
+            logger.error(f"Razorpay webhook: invalid JSON ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â {e}")
             return JSONResponse({"status": "error", "message": "Invalid JSON"}, status_code=400)
 
         event = payload.get("event", "")
@@ -8224,8 +8223,8 @@ async def submit_testimonial(request: Request, data: TestimonialSubmission):
             <div style="font-family:sans-serif;max-width:600px;">
               <h2 style="color:#3ba591;">New Testimonial Submission</h2>
               <p><strong>From:</strong> {data.name} ({data.email})</p>
-              <p><strong>Role:</strong> {data.role or 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'}</p>
-              <p><strong>Company:</strong> {data.company or 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'}</p>
+              <p><strong>Role:</strong> {data.role or 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'}</p>
+              <p><strong>Company:</strong> {data.company or 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'}</p>
               <p><strong>Rating:</strong> {data.rating}/5</p>
               <hr>
               <p>{data.message}</p>
@@ -8233,7 +8232,7 @@ async def submit_testimonial(request: Request, data: TestimonialSubmission):
               <p><a href="https://www.charvakit.com/admin/testimonials" style="background:#3ba591;color:#fff;padding:10px 20px;text-decoration:none;border-radius:5px;">Review in Admin</a></p>
             </div>
             """
-            email_engine.send_email('hr@charvakit.com', f'New Testimonial ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {data.name}', html)
+            email_engine.send_email('hr@charvakit.com', f'New Testimonial ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â {data.name}', html)
         except Exception as e:
             logger.error(f"Testimonial notification email failed: {e}")
 
@@ -8444,7 +8443,7 @@ async def sso_login(request: Request):
 
 @app.post("/saml/acs")
 async def saml_acs(request: Request):
-    """SAML Assertion Consumer Service ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â receives IdP response."""
+    """SAML Assertion Consumer Service ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â receives IdP response."""
     try:
         form_data = await request.form()
         saml_response = form_data.get("SAMLResponse", "")
@@ -9289,7 +9288,7 @@ async def api_public_ai_slop_confirm_paypal(request: Request):
     if verify.get("status") != "COMPLETED":
         return JSONResponse(status_code=402, content={"status": "error", "message": "PayPal payment not completed"})
 
-    # Idempotency ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â fetch the guess scan
+    # Idempotency ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â fetch the guess scan
     try:
         from database import db
         conn = db.get_connection()
@@ -9667,7 +9666,7 @@ async def api_public_ai_slop_create_order(request: Request):
                 target_currency=price["currency"],
                 description=f"AI Slop Report ({scan_id})",
             )
-            # PayPal order returned with id ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â client captures via SDK
+            # PayPal order returned with id ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â client captures via SDK
             return {
                 "status": "success",
                 "gateway": "paypal",
@@ -9762,7 +9761,7 @@ async def api_public_ielts_band_guess(request: Request):
         cur.close(); conn.close()
     except Exception as e:
         logger.error(f"ielts band-guess persist failed: {e}")
-        # Continue anyway ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â we still return the preview
+        # Continue anyway ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â we still return the preview
 
     # Build the preview response
     verdict = evaluation.get("feedback", "")[:300]
@@ -9977,7 +9976,7 @@ async def hiring_savings_calculator(request: Request):
             "charvak_cost": charvak_cost,
             "savings": savings,
             "savings_percent": savings_percent,
-            "message": f"You save ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{savings:,} per year ({savings_percent}%)"
+            "message": f"You save ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{savings:,} per year ({savings_percent}%)"
         }
     except HTTPException:
         raise
@@ -10410,7 +10409,7 @@ async def mock_drive_page(request: Request):
 @app.get("/placement-prep-2026", response_class=HTMLResponse)
 async def placement_prep_2026(request: Request):
     """Session 42-3: Campus placement season landing page."""
-    return template_response("placement-prep-2026.html", request, "Campus Placement Season 2026-27 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Free Mock Drives")
+    return template_response("placement-prep-2026.html", request, "Campus Placement Season 2026-27 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Free Mock Drives")
 
 
 
@@ -10475,7 +10474,7 @@ async def invite_member(request: Request):
 
     # The frontend sends the member's address as "member_email" so we can
     # distinguish it from the caller's auth email. The engine expects the
-    # member email under "email" ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â so we shuffle here.
+    # member email under "email" ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â so we shuffle here.
     member_email = (data.get("member_email") or "").strip().lower()
     if not member_email:
         return JSONResponse(status_code=422, content={"status": "error", "message": "member_email required"})
@@ -10754,7 +10753,7 @@ async def university_stats():
     return university_engine.get_stats()
 
 # =============================================================================
-# Session 81 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Proof Dashboard routes (added 2026-10-24)
+# Session 81 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Proof Dashboard routes (added 2026-10-24)
 # =============================================================================
 
 @app.get("/api/proof-dashboard/{university_id}")
@@ -11020,7 +11019,7 @@ async def submit_referral(request: Request):
                 <h2 style="color: #3ba591;">New Candidate Referral</h2>
                 <table style="border-collapse: collapse; width: 100%; margin: 16px 0;">
                     <tr style="background: #f8fafc;"><td style="padding: 8px; font-weight: 600;">Role:</td><td style="padding: 8px;">{role_title} ({role_client})</td></tr>
-                    <tr><td style="padding: 8px; font-weight: 600;">Candidate:</td><td style="padding: 8px;">@{candidate_handle} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {candidate_name or 'Anonymous'}</td></tr>
+                    <tr><td style="padding: 8px; font-weight: 600;">Candidate:</td><td style="padding: 8px;">@{candidate_handle} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â {candidate_name or 'Anonymous'}</td></tr>
                     <tr style="background: #f8fafc;"><td style="padding: 8px; font-weight: 600;">Score:</td><td style="padding: 8px;">{candidate_score} ({candidate_tier})</td></tr>
                     <tr><td style="padding: 8px; font-weight: 600;">Referred by:</td><td style="padding: 8px;">{referrer_email or 'Anonymous (public form)'}</td></tr>
                     <tr style="background: #f8fafc;"><td style="padding: 8px; font-weight: 600;">Notes:</td><td style="padding: 8px;">{notes or '(none)'}</td></tr>
@@ -11031,7 +11030,7 @@ async def submit_referral(request: Request):
                 </p>
             </div>
             """
-            _ee.send_email("hr@charvakit.com", f"New Referral: {candidate_name or candidate_handle} ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ {role_title}", admin_html)
+            _ee.send_email("hr@charvakit.com", f"New Referral: {candidate_name or candidate_handle} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ {role_title}", admin_html)
             cur.execute("UPDATE charvak_employer_referrals SET admin_notified_at = NOW() WHERE referral_id = %s", (actual_referral_id,))
             conn.commit()
         except Exception as e:
@@ -11054,7 +11053,7 @@ async def submit_referral(request: Request):
 
 
 # =============================================================================
-# Session 81 A1 v0.3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Employer Self-Signup + Admin Approval
+# Session 81 A1 v0.3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Employer Self-Signup + Admin Approval
 # =============================================================================
 
 @app.post("/api/employer/signup")
@@ -11285,7 +11284,7 @@ async def admin_approve_employer_account(request: Request, account_id: str):
                 <p style="margin-top: 30px; color: #6b7280; font-size: 14px;">Charvak IT Consulting | hr@charvakit.com</p>
             </div>
             """
-            _ee.send_email(contact_email, "Welcome to Charvak ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Your Employer Account is Approved", html)
+            _ee.send_email(contact_email, "Welcome to Charvak ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Your Employer Account is Approved", html)
         except Exception as e:
             logger.warning(f"Approval email failed: {e}")
 
@@ -11357,7 +11356,7 @@ async def admin_reject_employer_account(request: Request, account_id: str):
 
 @app.post("/api/admin/employer-referrals/{referral_id}/update-status")
 async def admin_update_referral_status(request: Request, referral_id: str):
-    """Admin: update referral status (pending ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ sent_to_employer ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ shortlisted ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ hired ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ rejected)."""
+    """Admin: update referral status (pending ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ sent_to_employer ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ shortlisted ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ hired ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ rejected)."""
     try:
         require_admin(request)
     except Exception:
@@ -11963,7 +11962,7 @@ async def lms_stats():
 async def lms_page(request: Request):
     return template_response("lms.html", request, "Learning Management System - Charvak IT Consulting")
 
-# LMS ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Additional Features
+# LMS ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Additional Features
 @app.post("/api/lms/lesson/add")
 @limiter.limit("20/minute")
 async def add_lesson(request: Request):
@@ -12569,11 +12568,11 @@ async def api_career_assessment_complete(request: Request):
     token = (data.get("anonymous_token") or "").strip()
 
     if email:
-        # Authenticated path ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â unchanged
+        # Authenticated path ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â unchanged
         require_auth_for_email(request, email)
         data["email"] = email
     elif token:
-        # Anonymous path ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â score only, no persistence to results yet
+        # Anonymous path ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â score only, no persistence to results yet
         import anonymous_sessions
         try:
             resolved = anonymous_sessions.resolve_token(token)
@@ -12730,7 +12729,7 @@ async def api_career_assessment_get(
         return career_assessment_engine.get_assessment(assessment_id, email)
 
     if anon_token:
-        # Anonymous path ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â resolve token, then fetch by placeholder email
+        # Anonymous path ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â resolve token, then fetch by placeholder email
         import anonymous_sessions
         try:
             resolved = anonymous_sessions.resolve_token(anon_token)
@@ -12764,7 +12763,7 @@ async def api_career_assessment_get(
 #   - GET requires admin
 #   - No credits charged (signal recording is free; it is a trust feature)
 # ========================================================================
-# Session 39 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Shared integrity ownership resolver
+# Session 39 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Shared integrity ownership resolver
 # ========================================================================
 # Routes an assessment_id to the correct table based on its ID prefix.
 # Returns the owning email, or None if no owner is found.
@@ -13041,7 +13040,7 @@ async def api_admin_assessment_integrity(request: Request, assessment_id: str):
 
 
 # ========================================================================
-# Session 44-A3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â State-PSC Free-Mock Funnel
+# Session 44-A3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â State-PSC Free-Mock Funnel
 # Public landing + 15-question free mock + Rs 49 currency-aware unlock.
 # Engine: state_psc_funnel_engine.py
 # ========================================================================
@@ -13195,7 +13194,7 @@ async def api_free_mock_unlock_run(request: Request, exam_id: str):
 
 
 # ========================================================================
-# Session 38 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Public integrity summary for a readiness certificate
+# Session 38 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Public integrity summary for a readiness certificate
 # ========================================================================
 # Public read (no auth). Employers view readiness certificates without
 # logging in, so the trust badge must be reachable anonymously.
@@ -13238,7 +13237,7 @@ async def api_readiness_integrity_public(request: Request, certificate_id: str):
 
 
 # ========================================================================
-# Session 39-6 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Public integrity summary by assessment_id
+# Session 39-6 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Public integrity summary by assessment_id
 # ========================================================================
 # Same shape as /api/readiness/{cert_id}/integrity, but takes an
 # assessment_id directly (CAR-, MK-, MOCK-, CBAT-). Used by the trust
@@ -13273,7 +13272,7 @@ async def api_integrity_public_by_assessment(request: Request, assessment_id: st
 
 
 # ========================================================================
-# Session 38 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Admin: list all assessments with integrity data
+# Session 38 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Admin: list all assessments with integrity data
 # ========================================================================
 # Returns a summary row for every assessment that has any integrity
 # events, sorted by risk level then recency. Used by /admin/integrity-events.
@@ -13365,7 +13364,7 @@ async def api_admin_integrity_list(request: Request):
 
 
 # ========================================================================
-# Session 30 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Unified candidate profile (read-only aggregation)
+# Session 30 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Unified candidate profile (read-only aggregation)
 # ========================================================================
 # Presents the candidate's activity across all subsystems in one call.
 # Used by /career-center to render a "Your full activity" panel.
@@ -13450,7 +13449,7 @@ async def api_readiness_generate(request: Request):
     })
 
     # Session 20: notify the user when a new certificate supersedes an older one.
-    # Non-fatal ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â a failed email never blocks the certificate response.
+    # Non-fatal ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â a failed email never blocks the certificate response.
     if (result.get("status") == "success"
             and result.get("supersedes")
             and not result.get("already_existed")):
@@ -13552,7 +13551,7 @@ async def api_career_cert_pdf(cert_id: str):
             "level": cert_data.get("level"),
             "readiness_score": cert_data.get("score"),
             "display_name": display,
-            "verdict": badge_label + " ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Career Assessment",
+            "verdict": badge_label + " ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Career Assessment",
             "issued": (cert_data.get("issued_at") or "")[:10],  # YYYY-MM-DD
             "verify_url_path": "/verify/",
             "issued_at": cert_data.get("issued_at"),
@@ -13674,7 +13673,7 @@ async def api_verify_cert_html(request: Request, cert_hash: str):
                 pdf_url=f"/api/readiness/{cert_id}/download",
             )
 
-        # 3. Not found ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â 404 status
+        # 3. Not found ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 404 status
         return templates.TemplateResponse(
             "verify.html",
             {"request": request, "title": "Certificate Not Found - Charvak",
@@ -14156,7 +14155,7 @@ async def api_readiness_email_certificate(request: Request):
             send_readiness_certificate_email(to_email=email, cert_data=cert_data)
             logger.info(f"Certificate {cert_id} emailed to {email}")
         else:
-            logger.warning(f"send_readiness_certificate_email not defined ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â skipping email send")
+            logger.warning(f"send_readiness_certificate_email not defined ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â skipping email send")
     except Exception as e:
         logger.warning(f"email-certificate send failed (non-fatal): {e}")
 
@@ -14175,7 +14174,7 @@ async def api_readiness_email_certificate(request: Request):
         cur.close()
         conn.close()
     except Exception as e:
-        # Table may not exist ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â self-healing
+        # Table may not exist ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â self-healing
         try:
             conn = db.get_connection()
             cur = conn.cursor()
@@ -14327,7 +14326,7 @@ async def api_readiness_get(request: Request, certificate_id: str):
 async def readiness_page(request: Request, certificate_id: str):
     """Public shareable certificate page. Renders readiness.html.
     Returns 404 with a friendly page if the certificate does not exist."""
-    # Look up the cert ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â prevents blank pages on dead links
+    # Look up the cert ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â prevents blank pages on dead links
     cert_exists = False
     try:
         from database import db
@@ -14341,7 +14340,7 @@ async def readiness_page(request: Request, certificate_id: str):
         cur.close(); conn.close()
     except Exception as e:
         logger.warning(f"readiness_page lookup failed for {certificate_id}: {e}")
-        cert_exists = True  # Fail open ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â page renders and JS handles it
+        cert_exists = True  # Fail open ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â page renders and JS handles it
 
     if not cert_exists:
         response = template_response(
@@ -14709,14 +14708,14 @@ async def api_job_detail(request: Request, role_id: str):
 
 
 # ========================================================================
-# Session 31 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Unified jobs feed (public)
+# Session 31 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Unified jobs feed (public)
 # ========================================================================
 # Merges three sources into one normalized feed:
 #   - charvak_jobs          (public job board)
 #   - charvak_client_roles  (staffing, sanitized via /open-roles policy)
 #   - charvak_micro_projects (gigs)
 #
-# Public read. Sanitization is baked into the engine shape ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no
+# Public read. Sanitization is baked into the engine shape ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no
 # client_name, no vendor refs, no staffing budgets. Rate limited 120/min.
 # ========================================================================
 
@@ -14807,7 +14806,7 @@ async def api_generate_custom_course(request: Request):
     except HTTPException:
         raise
 
-    # Credit guard ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â idempotency check first to avoid charging on repeat
+    # Credit guard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â idempotency check first to avoid charging on repeat
     from database import db
     try:
         conn = db.get_connection()
@@ -14828,7 +14827,7 @@ async def api_generate_custom_course(request: Request):
         return JSONResponse(status_code=500, content={"status": "error", "message": "Lookup failed"})
 
     if existing:
-        # Already generated ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â return without charging credits
+        # Already generated ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â return without charging credits
         from ai_courses import ai_courses
         return {
             "status": "success",
@@ -14910,7 +14909,7 @@ async def api_list_custom_courses(request: Request):
 
 
 # ========================================================================
-# Session 36 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â full-course unlock (150 credits)
+# Session 36 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â full-course unlock (150 credits)
 # ========================================================================
 # Custom AI-designed courses are free to design (50 cr) and free to preview
 # (weeks 1-2). Weeks 3+ require the 150-credit full-course unlock, which also
@@ -15180,7 +15179,7 @@ async def how_it_works_page(request: Request):
 
 @app.get("/admin-control", response_class=HTMLResponse)
 async def admin_control_center(request: Request):
-    """Admin Control Center ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â charvakit@gmail.com"""
+    """Admin Control Center ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â charvakit@gmail.com"""
     return template_response("admin-unified.html", request, "Admin Control Center - Charvak")
 
 @app.get("/admin-login", response_class=HTMLResponse)
@@ -15229,7 +15228,7 @@ async def lifecycle_stats():
     """Get lifecycle statistics."""
     return data_lifecycle.get_stats()
 
-# FYP ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â AI-Powered
+# FYP ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â AI-Powered
 @app.post("/api/fyp/suggest-topics")
 @limiter.limit("60/minute")
 async def suggest_fyp_topics(request: Request):
@@ -15416,7 +15415,7 @@ async def usage_history(request: Request, email: str):
 
 @app.get("/api/credits/{email}")
 async def get_credits_for_email(request: Request, email: str):
-    """Session 127: college students get unlimited credits (bundled in ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹499 plan)."""
+    """Session 127: college students get unlimited credits (bundled in ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹499 plan)."""
     import auth_utils
     student = auth_utils.get_student_from_session(request)
     if student and (student.get("email") or "").lower() == email.lower():
@@ -15588,7 +15587,7 @@ async def purchase_credits(request: Request):
                 "message": "Payment amount does not match plan price"
             }, status_code=402)
 
-    # All checks passed ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â grant credits (idempotent on payment_id)
+    # All checks passed ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â grant credits (idempotent on payment_id)
     result = ai_credit_engine.purchase_credits(email, plan, payment_id=payment_id)
     logger.info(f"Credits granted: {email} - {plan} - payment {payment_id}")
     return JSONResponse(result)
@@ -15658,7 +15657,7 @@ async def notification_stats():
 
 @app.get("/exam-prep", response_class=HTMLResponse)
 async def exam_prep_page(request: Request):
-    """Global Exam Preparation Center ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â college-aware."""
+    """Global Exam Preparation Center ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â college-aware."""
     import auth_utils
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
@@ -15843,7 +15842,7 @@ async def ai_questions(request: Request):
     except Exception:
         pass  # fail-open on lookup failure
 
-    # N1.4.7 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Route to exam_prep_engine (bank-first, topic-aware,
+    # N1.4.7 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Route to exam_prep_engine (bank-first, topic-aware,
     # language hints). Previously used ai_question_generator which has
     # its own cache without state-specific content.
     _gen = exam_prep_engine.generate_questions(
@@ -16723,7 +16722,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 # ============================================================
-# LEGACY ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â /api/assessment/* routes have no frontend callers
+# LEGACY ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â /api/assessment/* routes have no frontend callers
 # Verified 2026-09-27. Kept for API compatibility / external integrations.
 # Dead-code candidates for a future cleanup session. Do not add new callers.
 # ============================================================
@@ -16732,7 +16731,7 @@ from advanced_assessment_engine import advanced_assessment_engine
 
 @app.get("/advanced-assessment", response_class=HTMLResponse)
 async def advanced_assessment_page(request: Request):
-    """Advanced Assessment & Training page ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepts admin OR student."""
+    """Advanced Assessment & Training page ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â accepts admin OR student."""
     import auth_utils
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
@@ -16882,7 +16881,7 @@ async def training_phases():
 
 @app.get("/api/assessment/scorecard/{email}")
 async def get_scorecard(request: Request, email: str):
-    """Get scorecard ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepts admin OR student."""
+    """Get scorecard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â accepts admin OR student."""
     import auth_utils
     student = auth_utils.get_student_from_session(request)
     admin = auth_utils.get_admin_from_session(request)
@@ -17525,7 +17524,7 @@ async def admin_roles_page(request: Request):
 
 @app.get("/versant", response_class=HTMLResponse)
 async def versant_page(request: Request):
-    """Versant English Assessment ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepts admin OR student."""
+    """Versant English Assessment ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â accepts admin OR student."""
     import auth_utils
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
@@ -17554,7 +17553,7 @@ async def versant_page(request: Request):
 
 @app.get("/mcq", response_class=HTMLResponse)
 async def mcq_page(request: Request):
-    """MCQ Assessment ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepts admin OR student."""
+    """MCQ Assessment ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â accepts admin OR student."""
     import auth_utils
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
@@ -17592,7 +17591,7 @@ from cbt_versant import cbt_versant
 async def get_versant_section(section_id: str):
     return cbt_versant.get_section_questions(section_id)
 
-# (V6) /api/versant/start-cbt removed ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â superseded by /api/versant/start-session
+# (V6) /api/versant/start-cbt removed ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â superseded by /api/versant/start-session
 
 @app.post("/api/versant/record-audio")
 async def record_audio(request: Request):
@@ -18076,7 +18075,7 @@ async def generate_topic_questions(request: Request):
 from results_system import results_system
 
 # ============================================================
-# Y3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Admin: reported questions review
+# Y3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Admin: reported questions review
 # ============================================================
 
 @app.get("/api/admin/reported-questions")
@@ -18429,7 +18428,7 @@ async def get_mock_result(session_id: str):
     Public read of a completed mock session result.
 
     Session 43-D: Extended to include sections, section_breakdown,
-    topic_breakdown, cutoff_comparison, and recommended_actions ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â
+    topic_breakdown, cutoff_comparison, and recommended_actions ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â
     matching the shape returned by complete_mock.complete_mock().
     The shareable result page reads this to render the diagnostic.
     """
@@ -19324,7 +19323,7 @@ async def api_ielts_deep_report_pdf(request: Request, report_id: str):
 
 
 # ============================================================
-# N4.4 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â IELTS Speaking routes (Session N4)
+# N4.4 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â IELTS Speaking routes (Session N4)
 # ============================================================
 
 @app.get("/ielts", response_class=HTMLResponse)
@@ -19813,7 +19812,7 @@ async def admin_client_role_detail_page(request: Request, role_id: str):
 
 
 # ========================================================================
-# Session 38 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Admin: integrity events pages
+# Session 38 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Admin: integrity events pages
 # ========================================================================
 
 @app.get("/admin/integrity-events", response_class=HTMLResponse)
@@ -19821,7 +19820,7 @@ async def admin_integrity_events_page(request: Request):
     return template_response("admin-integrity-events.html", request, "Integrity Events - Admin")
 
 # ============================================
-# VENDOR JD INBOX ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Session 1
+# VENDOR JD INBOX ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Session 1
 # ============================================
 
 @app.post("/api/vendor-jds/ingest")
@@ -19921,7 +19920,7 @@ async def api_archive_vendor_jd(request: Request, jd_id: str):
 
 
 # ============================================
-# BENCH CANDIDATES ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Session 2
+# BENCH CANDIDATES ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Session 2
 # ============================================
 
 @app.get("/admin/bench")
@@ -20022,7 +20021,7 @@ async def api_bench_stats(request: Request):
 
 
 # ============================================
-# BENCH MATCHES ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Session 3
+# BENCH MATCHES ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Session 3
 # ============================================
 
 @app.get("/admin/bench-matches")
@@ -20085,7 +20084,7 @@ async def api_bench_match_stats(request: Request):
     """Match stats for the admin dashboard."""
     require_admin(request)
     try:
-        import psycopg2 as _pg  # Local import ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â main.py doesn't import it globally
+        import psycopg2 as _pg  # Local import ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â main.py doesn't import it globally
         conn = _pg.connect(os.getenv("DATABASE_URL"))
         cur = conn.cursor()
         cur.execute("""
@@ -20191,7 +20190,7 @@ async def api_bench_match_vendor_email(request: Request, match_id: str):
 
         subject = f"{role_title} - verified {candidate_work_auth} candidate ({candidate_name})"
 
-        # Build cert section ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â only if candidate has a cert
+        # Build cert section ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â only if candidate has a cert
         cert_section = ""
         if cert_url:
             cert_section = (
@@ -20212,7 +20211,7 @@ async def api_bench_match_vendor_email(request: Request, match_id: str):
             f"Availability: {candidate_availability or 'Immediate'}\n"
             f"Rate: {rate_str}\n"
             f"Match Score: {match_score}/100\n\n"
-            f"Contact: {employer_email} Ãƒâ€šÃ‚Â· {employer_phone}"
+            f"Contact: {employer_email} ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {employer_phone}"
             f"{cert_section}\n\n"
             f"Let me know if you'd like to interview.\n\n"
             f"Best regards,\n"
@@ -20435,7 +20434,7 @@ async def api_bench_match_status(request: Request, match_id: str):
 
 @app.post("/api/cron/send-bench-digest")
 async def api_cron_send_bench_digest(request: Request):
-    """Daily 8 AM IST cron ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â refresh matches + send digest email."""
+    """Daily 8 AM IST cron ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â refresh matches + send digest email."""
     secret = request.headers.get("X-Cron-Secret", "")
     expected_secret = os.getenv("CRON_SECRET", "")
     if not secret or not expected_secret or secret != expected_secret:
@@ -20465,23 +20464,23 @@ async def api_cron_send_bench_digest(request: Request):
         rows_html = ""
         for m in matches:
             matched = m.get("matched_skills") or []
-            skills_str = ", ".join(matched[:4]) if matched else "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â"
+            skills_str = ", ".join(matched[:4]) if matched else "ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â"
             rate_lo = m.get("candidate_rate_min") or m.get("jd_rate_min")
             rate_hi = m.get("candidate_rate_max") or m.get("jd_rate_max")
             rate_str = f"${rate_lo:.0f}-${rate_hi:.0f}/hr" if (rate_lo and rate_hi) else "Competitive"
             rows_html += (
                 f"<div style='border:1px solid #ddd; padding:14px; margin:10px 0; border-radius:6px;'>"
-                f"<h3 style='margin:0 0 6px 0; color:#1a73e8;'>{m['candidate_name']} ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ {m['role_title']}</h3>"
-                f"<p style='margin:4px 0; font-size:14px; color:#555;'><strong>Match:</strong> {m['match_score']}/100 Ãƒâ€šÃ‚Â· <strong>Work Auth:</strong> {m.get('candidate_work_auth') or 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'} Ãƒâ€šÃ‚Â· <strong>Rate:</strong> {rate_str}</p>"
+                f"<h3 style='margin:0 0 6px 0; color:#1a73e8;'>{m['candidate_name']} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ {m['role_title']}</h3>"
+                f"<p style='margin:4px 0; font-size:14px; color:#555;'><strong>Match:</strong> {m['match_score']}/100 ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· <strong>Work Auth:</strong> {m.get('candidate_work_auth') or 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'} ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· <strong>Rate:</strong> {rate_str}</p>"
                 f"<p style='margin:4px 0; font-size:13px;'><strong>Skills:</strong> {skills_str}</p>"
-                f"<p style='margin:4px 0; font-size:13px;'><strong>Vendor:</strong> {m.get('vendor_name') or 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'} ({m.get('vendor_contact') or 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'})</p>"
-                f"<a href='https://www.charvakit.com/admin/bench-matches' style='display:inline-block; padding:8px 16px; background:#1a73e8; color:white; text-decoration:none; border-radius:4px; margin-top:8px; font-size:13px;'>Submit to Vendor ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</a>"
+                f"<p style='margin:4px 0; font-size:13px;'><strong>Vendor:</strong> {m.get('vendor_name') or 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'} ({m.get('vendor_contact') or 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â'})</p>"
+                f"<a href='https://www.charvakit.com/admin/bench-matches' style='display:inline-block; padding:8px 16px; background:#1a73e8; color:white; text-decoration:none; border-radius:4px; margin-top:8px; font-size:13px;'>Submit to Vendor ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢</a>"
                 f"</div>"
             )
 
         html = (
             f"<html><body style='font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto;'>"
-            f"<h2 style='color:#1a73e8;'>ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥ {len(matches)} top bench matches today</h2>"
+            f"<h2 style='color:#1a73e8;'>ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒâ€šÃ‚Â¥ {len(matches)} top bench matches today</h2>"
             f"<p style='color:#666;'>Ranked by score. Click any to review and submit to vendor.</p>"
             f"{rows_html}"
             f"<p style='margin-top:30px; font-size:12px; color:#999;'>Sent daily at 8 AM IST. "
@@ -20491,7 +20490,7 @@ async def api_cron_send_bench_digest(request: Request):
 
         send_result = enhanced_email.email_engine.send_email(
             to_email=employer_email,
-            subject=f"ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥ {len(matches)} bench matches ready for submission",
+            subject=f"ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒâ€šÃ‚Â¥ {len(matches)} bench matches ready for submission",
             body=html,
             is_html=True,
             from_email=os.getenv("EMPLOYER_EMAIL", "ashokcquent@gmail.com"),
@@ -20552,11 +20551,11 @@ async def api_candidate_blurb(request: Request, candidate_id: str):
 
 
 # =============================================================================
-# Session 107 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Job Ingest Routes
+# Session 107 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Job Ingest Routes
 # =============================================================================
 
 # =============================================================================
-# Session 108G ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Bench Relevance Filter Routes
+# Session 108G ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Bench Relevance Filter Routes
 # =============================================================================
 
 @app.get("/api/admin/relevance-config")
@@ -21074,7 +21073,7 @@ async def admin_job_sources_page(request: Request):
 
 @app.post("/api/admin/job-sources/match-all")
 async def api_match_candidates_to_jobs(request: Request):
-    """Trigger candidate ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬Â job matching for all ingested jobs."""
+    """Trigger candidate ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â job matching for all ingested jobs."""
     require_admin(request)
     try:
         from bench_matching_engine import bench_matching_engine
@@ -21503,15 +21502,15 @@ async def api_push_radar_alert(request: Request, alert_id: int):
         # Use the job_id for the link, fallback to generic board if missing
         apply_link = f"https://www.charvakit.com/job-board/{job_id}" if job_id else "https://www.charvakit.com/job-board"
 
-        subject = f"ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥ New Job Match: {title} at {company}"
+        subject = f"ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒâ€šÃ‚Â¥ New Job Match: {title} at {company}"
         body_html = f"""
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
             <h3>Good news!</h3>
             <p>We found an Indian requirement that matches your verified skills:</p>
             <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;">
                 <h2 style="margin: 0; color: #0d9488;">{title}</h2>
-                <p style="margin: 5px 0;"><strong>{company}</strong> ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {loc}</p>
-                <p style="margin: 5px 0;">ÃƒÂ°Ã…Â¸Ã¢â‚¬â„¢Ã‚Â° {salary if salary else 'Not disclosed'}</p>
+                <p style="margin: 5px 0;"><strong>{company}</strong> ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ {loc}</p>
+                <p style="margin: 5px 0;">ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢Ãƒâ€šÃ‚Â° {salary if salary else 'Not disclosed'}</p>
             </div>
             <p>Click below to view the details and apply with your Charvak profile:</p>
             <p><a href="{apply_link}" style="padding: 10px 20px; background: #0d9488; color: white; text-decoration: none; border-radius: 5px;">View Job & Apply</a></p>
@@ -21623,7 +21622,7 @@ if __name__ == "__main__":
 
 
 # =============================================================================
-# F3 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â SCREEN AGENT ROUTES (Session 83)
+# F3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â SCREEN AGENT ROUTES (Session 83)
 # =============================================================================
 
 from pydantic import BaseModel as _F3BaseModel
@@ -21787,12 +21786,12 @@ async def f3_close(request: Request, session_id: str):
 
 # F3 Session 2 moved above /screen/{token} (route ordering fix)
 # =============================================================================
-# F3 Session 2 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Screen dashboard routes
+# F3 Session 2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Screen dashboard routes
 # =============================================================================
 
 
 # ============================================================
-# F4 Recruiter Dashboard ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â v1
+# F4 Recruiter Dashboard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â v1
 # ============================================================
 
 @app.get("/recruiter/dashboard", response_class=HTMLResponse)
@@ -22093,7 +22092,7 @@ async def screen_session_page(request: Request, session_id: str):
                 "<html><body style='font-family:sans-serif;padding:40px'>"
                 "<h1>Session not found</h1>"
                 "<p>This screen session doesn't exist or was deleted.</p>"
-                "<a href='/screen/dashboard' style='color:#3ba591'>ÃƒÂ¢Ã¢â‚¬Â Ã‚Â Back to dashboard</a>"
+                "<a href='/screen/dashboard' style='color:#3ba591'>ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Ãƒâ€šÃ‚Â Back to dashboard</a>"
                 "</body></html>",
                 status_code=404
             )
@@ -22116,7 +22115,7 @@ async def screen_new_page(request: Request):
 
 @app.get("/screen/{token}", response_class=HTMLResponse)
 async def f3_candidate_page(request: Request, token: str):
-    """Candidate chat UI (v1 ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â minimal polling UI)."""
+    """Candidate chat UI (v1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â minimal polling UI)."""
     try:
         from recruiter_screen_engine import recruiter_screen_engine
         result = recruiter_screen_engine.get_candidate_by_token(token)
@@ -22231,7 +22230,7 @@ async def f3_export_candidate(request: Request, candidate_screen_id: str):
 
 
 # ============================================================
-# INDIA JOB APPLICATION PAYWALL (ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹99)
+# INDIA JOB APPLICATION PAYWALL (ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹99)
 # ============================================================
 
 class ApplyUnlockRequest(BaseModel):
@@ -22240,7 +22239,7 @@ class ApplyUnlockRequest(BaseModel):
 
 @app.post("/api/india-jobs/create-unlock-order")
 async def api_create_unlock_order(request: Request, data: ApplyUnlockRequest):
-    """Create a Razorpay order for ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹99 to unlock the application."""
+    """Create a Razorpay order for ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹99 to unlock the application."""
     try:
         from payment_engine import payment_engine
         import uuid
@@ -22248,7 +22247,7 @@ async def api_create_unlock_order(request: Request, data: ApplyUnlockRequest):
         # Generate a receipt ID
         receipt_id = f"rcpt_{uuid.uuid4().hex[:8]}"
         
-        # Amount is 9900 PAISE (which equals ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹99)
+        # Amount is 9900 PAISE (which equals ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹99)
         order = payment_engine.create_razorpay_order(
             amount_inr=9900, 
             receipt=receipt_id,
@@ -22850,7 +22849,7 @@ async def college_admin_dashboard(request: Request):
         plan_label = subscription["plan"].title() + " Plan"
         has_active_sub = True
     else:
-        student_limit = 25  # Pilot minimum ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â "you can enroll up to this many as a free trial"
+        student_limit = 25  # Pilot minimum ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â "you can enroll up to this many as a free trial"
         plan_label = "No Active Plan"
         has_active_sub = False
 
@@ -22872,7 +22871,6 @@ async def college_admin_dashboard(request: Request):
         assessments_completed = cur.fetchone()[0]
     except Exception as e:
         print(f"Analytics (assessments) failed: {e}")
-        conn.rollback()
 
     # Query 2: Certifications
     try:
@@ -22884,7 +22882,6 @@ async def college_admin_dashboard(request: Request):
         certificates_issued = cur.fetchone()[0]
     except Exception as e:
         print(f"Analytics (certifications) failed: {e}")
-        conn.rollback()
 
     # Query 3: Placement Matches (Using correct columns: user_id and hired_at)
     try:
@@ -22896,7 +22893,6 @@ async def college_admin_dashboard(request: Request):
         placement_matches = cur.fetchone()[0]
     except Exception as e:
         print(f"Analytics (placements) failed: {e}")
-        conn.rollback()
 
     stats = {
         "total_students": student_count,
@@ -22975,7 +22971,7 @@ async def college_admin_csv_upload(request: Request):
         cur.close()
         conn.close()
 
-    return HTMLResponse(f"<html><body style='font-family:system-ui;padding:40px;'><h1>ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Upload Successful</h1><p>Added {added} new students.</p><a href='/college/admin/dashboard'>Back to Dashboard</a></body></html>")
+    return HTMLResponse(f"<html><body style='font-family:system-ui;padding:40px;'><h1>ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Upload Successful</h1><p>Added {added} new students.</p><a href='/college/admin/dashboard'>Back to Dashboard</a></body></html>")
 
 
 # ============================================================
@@ -23080,7 +23076,7 @@ async def job_hunter_dashboard(request: Request):
     if student.get("college_slug") != college["slug"]:
         return RedirectResponse("/college/login", 302)
 
-    # Resolve user_id for match scoring (student_id only ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â admins redirected above)
+    # Resolve user_id for match scoring (student_id only ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â admins redirected above)
     _user_id = student.get("student_id") or student.get("email")
 
     # Parse category
@@ -23200,37 +23196,37 @@ async def job_hunter_kit(request: Request, job_id: str):
     )
 
     # 4. Render the HTML
-    source_label = 'ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Charvak Verified' if job['source'] in ('techmap', 'naukri', 'charvak', 'adzuna') else job['source'].title()
+    source_label = 'ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Charvak Verified' if job['source'] in ('techmap', 'naukri', 'charvak', 'adzuna') else job['source'].title()
     
     if kit["status"] == "success":
         refine_links = kit.get("refine_links", {})
         kit_html = f"""
         <div style="background:#f0f9ff;padding:20px;border-radius:8px;margin-top:20px;">
-            <h2>ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ Tailored Cover Letter</h2>
+            <h2>ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾ Tailored Cover Letter</h2>
             <p style="white-space:pre-wrap;background:white;padding:15px;border-radius:5px;">{kit['cover_letter']}</p>
             <a href="{refine_links.get('cover_letter', 'https://www.doketsrb.com/#cover-letter')}" target="_blank" 
                style="display:inline-block;padding:8px 16px;background:#0a3d62;color:white;text-decoration:none;border-radius:5px;font-size:13px;margin-top:8px;">
-               ÃƒÂ¢Ã…â€œÃ‚Â¨ Refine in Dokets Resume Builder &rarr;
+               ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“Ãƒâ€šÃ‚Â¨ Refine in Dokets Resume Builder &rarr;
             </a>
             
-            <h2 style="margin-top:24px;">ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã‚Â Optimized Resume Bullets</h2>
+            <h2 style="margin-top:24px;">ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒâ€šÃ‚Â Optimized Resume Bullets</h2>
             <p style="white-space:pre-wrap;background:white;padding:15px;border-radius:5px;">{kit['resume_bullets']}</p>
             <a href="{refine_links.get('resume_builder', 'https://www.doketsrb.com/#builder')}" target="_blank"
                style="display:inline-block;padding:8px 16px;background:#0a3d62;color:white;text-decoration:none;border-radius:5px;font-size:13px;margin-top:8px;">
-               ÃƒÂ¢Ã…â€œÃ‚Â¨ Build Full Resume in Dokets &rarr;
+               ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“Ãƒâ€šÃ‚Â¨ Build Full Resume in Dokets &rarr;
             </a>
             
-            <h2 style="margin-top:24px;">ÃƒÂ°Ã…Â¸Ã…Â½Ã‚Â¤ STAR Interview Prep</h2>
+            <h2 style="margin-top:24px;">ÃƒÆ’Ã‚Â°Ãƒâ€¦Ã‚Â¸Ãƒâ€¦Ã‚Â½Ãƒâ€šÃ‚Â¤ STAR Interview Prep</h2>
             <p style="white-space:pre-wrap;background:white;padding:15px;border-radius:5px;">{kit['interview_prep']}</p>
             
-            <h2 style="margin-top:24px;">ÃƒÂ¢Ã…â€œÃ¢â‚¬Â°ÃƒÂ¯Ã‚Â¸Ã‚Â Cold Email</h2>
+            <h2 style="margin-top:24px;">ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â°ÃƒÆ’Ã‚Â¯Ãƒâ€šÃ‚Â¸Ãƒâ€šÃ‚Â Cold Email</h2>
             <p style="white-space:pre-wrap;background:white;padding:15px;border-radius:5px;">{kit['cold_email']}</p>
         </div>
         """
     else:
         kit_html = f"""
         <div style="background:#fee2e2;padding:20px;border-radius:8px;margin-top:20px;">
-            <h3>ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â Could not generate kit</h3>
+            <h3>ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã‚Â¡Ãƒâ€šÃ‚Â ÃƒÆ’Ã‚Â¯Ãƒâ€šÃ‚Â¸Ãƒâ€šÃ‚Â Could not generate kit</h3>
             <p>Error: {kit.get('message')}</p>
         </div>
         """
@@ -23524,7 +23520,7 @@ async def api_cancel_pro(request: Request):
 
 @app.post("/api/webhooks/razorpay")
 async def razorpay_webhook(request: Request):
-    """Razorpay webhook handler ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â for renewals, cancellations, failures."""
+    """Razorpay webhook handler ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â for renewals, cancellations, failures."""
     from fastapi.responses import JSONResponse
     import hmac
     import hashlib
@@ -23535,7 +23531,7 @@ async def razorpay_webhook(request: Request):
     import os as _os
     webhook_secret = _os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
     if not webhook_secret or webhook_secret == "REPLACE_ME":
-        logger.warning("RAZORPAY_WEBHOOK_SECRET not set ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â skipping verification")
+        logger.warning("RAZORPAY_WEBHOOK_SECRET not set ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â skipping verification")
     else:
         # Verify signature
         signature = request.headers.get("X-Razorpay-Signature", "")
@@ -23546,7 +23542,7 @@ async def razorpay_webhook(request: Request):
             hashlib.sha256
         ).hexdigest()
         if not hmac.compare_digest(expected, signature):
-            logger.warning("Invalid webhook signature ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â rejecting")
+            logger.warning("Invalid webhook signature ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â rejecting")
             return JSONResponse({"status": "error", "message": "invalid_signature"}, status_code=400)
 
     # Parse event
@@ -23805,9 +23801,9 @@ async def download_certificate_pdf(request: Request, cert_id: str):
     # For now: return a simple HTML page as "PDF preview" (real PDF in later session)
     html = f"""
     <html><body style='font-family:system-ui;padding:40px;text-align:center;'>
-        <h1>ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Certificate Ready for Download</h1>
+        <h1>ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Certificate Ready for Download</h1>
         <p><strong>{cert[6] or 'Verified Candidate'}</strong></p>
-        <p>{cert[1]} Ãƒâ€šÃ‚Â· Score: {cert[2]}/100 Ãƒâ€šÃ‚Â· {cert[3]}</p>
+        <p>{cert[1]} ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· Score: {cert[2]}/100 ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {cert[3]}</p>
         <p>Issued: {cert[4].strftime('%B %d, %Y') if cert[4] else 'N/A'}</p>
         <p>Hash: <code>{cert[5][:20]}...</code></p>
         <p style='margin-top:40px;color:#666;'>
@@ -24138,9 +24134,9 @@ async def mock_drives_start(request: Request):
     return RedirectResponse("/mock-drive", 302)
 
 
-# /mock-drives/{drive_id} removed ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â use /mock-drive directly
+# /mock-drives/{drive_id} removed ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â use /mock-drive directly
 
-# /mock-drives/{drive_id}/round/{round_idx} removed ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â existing system handles rounds
+# /mock-drives/{drive_id}/round/{round_idx} removed ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â existing system handles rounds
 
 @app.get("/college/student-suite", response_class=HTMLResponse)
 async def student_suite_dashboard(request: Request):
@@ -24304,7 +24300,7 @@ async def api_suite_assignment(request: Request):
 
 # ============================================================
 # SESSION 127 FIX: /complete-mock/{session_id} test page
-# Real mock drive UI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â wires to existing complete_mock engine
+# Real mock drive UI ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â wires to existing complete_mock engine
 # ============================================================
 
 # Helper: load session directly from DB (complete_mock has no get_session method)
@@ -24400,7 +24396,7 @@ async def api_get_mock_session(session_id: str):
 
 @app.get("/my-progress", response_class=HTMLResponse)
 async def my_progress_page(request: Request):
-    """Student gamification dashboard ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â badges, streaks, leaderboards."""
+    """Student gamification dashboard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â badges, streaks, leaderboards."""
     from fastapi.responses import RedirectResponse
     import auth_utils
     from gamification_engine import gamification_engine, BADGE_DEFINITIONS
@@ -24440,7 +24436,7 @@ async def my_progress_page(request: Request):
 
 @app.get("/college/admin/coding-analytics", response_class=HTMLResponse)
 async def admin_coding_analytics(request: Request):
-    """College admin view ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â coding + mock drive + suite usage analytics."""
+    """College admin view ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â coding + mock drive + suite usage analytics."""
     from fastapi.responses import RedirectResponse
     import auth_utils
     from gamification_engine import gamification_engine
@@ -24674,7 +24670,7 @@ async def advanced_assessment_scorecard(request: Request):
 
 @app.get("/advanced-assessment/skill-gap", response_class=HTMLResponse)
 async def advanced_assessment_skill_gap(request: Request):
-    """Skill gap analysis page ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â wrapper around /skill-check."""
+    """Skill gap analysis page ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â wrapper around /skill-check."""
     from fastapi.responses import RedirectResponse
     import auth_utils
 
