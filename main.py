@@ -23025,8 +23025,21 @@ async def job_hunter_dashboard(request: Request):
         return RedirectResponse("/college/login", 302)
 
     student = auth_utils.get_student_from_session(request)
-    if not student or student["college_slug"] != college["slug"]:
+    admin = auth_utils.get_admin_from_session(request)
+
+    # Session 133: admins redirected to their analytics dashboard (they don't browse jobs)
+    if not student and admin:
+        return RedirectResponse("/college/admin/coding-analytics", 302)
+
+    if not student:
         return RedirectResponse("/college/login", 302)
+
+    # Check college_slug for student
+    if student.get("college_slug") != college["slug"]:
+        return RedirectResponse("/college/login", 302)
+
+    # Resolve user_id for match scoring (student_id only — admins redirected above)
+    _user_id = student.get("student_id") or student.get("email")
 
     # Parse category
     category = request.query_params.get("category", "all")
@@ -23047,26 +23060,30 @@ async def job_hunter_dashboard(request: Request):
         per_page = 20
 
     result = job_hunter_engine.get_ranked_jobs(
-        student["student_id"], india_only=True, category=category, page=page, per_page=per_page
+        _user_id, india_only=True, category=category, page=page, per_page=per_page
     )
 
-    saved_job_ids = job_hunter_engine.get_saved_job_ids(student["student_id"])
-    cert_summary = job_hunter_engine.get_student_cert_summary(student["student_id"])
+    saved_job_ids = job_hunter_engine.get_saved_job_ids(_user_id)
+    cert_summary = job_hunter_engine.get_student_cert_summary(_user_id)
 
     # SESSION 124.1: Pass Pro/Free tier status to template
     from subscription_engine import subscription_engine
-    pro_status = subscription_engine.get_pro_status(student["student_id"])
-    kit_limit = subscription_engine.check_kit_limit(student["student_id"])
-    kit_limit_info = {
-        "is_pro": pro_status["is_pro"],
-        "remaining": kit_limit.get("remaining", 0),
-        "limit": kit_limit.get("limit", 0),
-    }
+    try:
+        pro_status = subscription_engine.get_pro_status(_user_id)
+        kit_limit = subscription_engine.check_kit_limit(_user_id)
+        kit_limit_info = {
+            "is_pro": pro_status["is_pro"],
+            "remaining": kit_limit.get("remaining", 0),
+            "limit": kit_limit.get("limit", 0),
+        }
+    except Exception:
+        kit_limit_info = {"is_pro": False, "remaining": 0, "limit": 0}
 
     return templates.TemplateResponse("job-hunter-dashboard.html", {
         "request": request,
         "college": college,
         "student": student,
+        "admin": admin,
         "jobs": result["jobs"],
         "total": result["total"],
         "page": result["page"],
@@ -24348,6 +24365,12 @@ async def my_progress_page(request: Request):
 
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
+    admin = auth_utils.get_admin_from_session(request)
+
+    # Session 133: admins redirected to their analytics dashboard (they don't have streaks)
+    if not student and admin:
+        return RedirectResponse("/college/admin/coding-analytics", 302)
+
     if not student:
         return RedirectResponse("/college/login" if college else "/login", 302)
 
@@ -24363,6 +24386,7 @@ async def my_progress_page(request: Request):
         "request": request,
         "college": college,
         "student": student,
+        "admin": admin,
         "badges": badges,
         "earned_keys": earned_keys,
         "all_badges": BADGE_DEFINITIONS,
