@@ -1,5 +1,28 @@
 {% extends "base.html" %}
 {% block title %}{{ college.name }} — Placement Dashboard{% endblock %}
+<style>
+@media (max-width: 992px) {
+  .row > [class*="col-lg-"] { flex: 0 0 50%; max-width: 50%; }
+}
+@media (max-width: 768px) {
+  .container { padding-left: 12px !important; padding-right: 12px !important; }
+  .row > [class*="col-"] { flex: 0 0 100%; max-width: 100%; }
+  .card { margin-bottom: 12px; }
+  h1, h2 { font-size: 1.3rem; }
+  .display-6 { font-size: 1.75rem; }
+  .table-responsive, .table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { font-size: 13px; min-width: 600px; }
+  th, td { padding: 8px 6px !important; }
+  .btn { font-size: 13px; padding: 8px 14px; }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 1.15rem; }
+  .btn { width: 100%; margin-bottom: 6px; }
+  .card-body { padding: 12px; }
+  .display-6 { font-size: 1.5rem; }
+}
+</style>
+
 {% block content %}
 <script>
 // Session 133: bridge college admin session to localStorage
@@ -126,7 +149,7 @@
       </a>
     </div>
     <div class="col-md-3">
-      <a href="/college/certificates" class="card border-0 shadow-sm h-100 text-decoration-none" style="transition: transform 0.15s;">
+      <a href="/college/student-suite" class="card border-0 shadow-sm h-100 text-decoration-none" style="transition: transform 0.15s;">
         <div class="card-body">
           <div style="font-size:2rem;">🏆</div>
           <h3 class="h6 fw-bold mt-2 mb-1" style="color:#111827;">Certificates</h3>

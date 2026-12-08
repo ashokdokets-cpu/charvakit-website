@@ -32,7 +32,34 @@
   .typing-dots span:nth-child(2) { animation-delay:0.2s; }
   .typing-dots span:nth-child(3) { animation-delay:0.4s; }
   @keyframes bounce { 0%,60%,100%{transform:translateY(0);} 30%{transform:translateY(-6px);} }
+  @media (max-width: 768px) {
+    .tutor-wrap { flex-direction: column; height: auto; min-height: calc(100vh - 200px); margin: 12px; border-radius: 8px; }
+    .tutor-sidebar { width: 100%; max-height: 180px; border-right: none; border-bottom: 1px solid #e5e7eb; }
+    .tutor-sidebar-list { display: flex; overflow-x: auto; overflow-y: hidden; gap: 8px; padding: 8px; }
+    .tutor-session { min-width: 160px; flex-shrink: 0; }
+    .tutor-main { min-height: 400px; }
+    .tutor-thread { padding: 16px 12px; }
+    .tutor-msg { max-width: 92%; font-size: 13px; }
+    .tutor-input-row { padding: 12px; gap: 8px; }
+    .tutor-input { font-size: 14px; }
+    .tutor-send { padding: 0 14px; font-size: 13px; }
+    .tutor-suggestions { grid-template-columns: 1fr; padding: 0 12px; }
+  }
+  @media (max-width: 480px) {
+    .tutor-msg { max-width: 95%; }
+    .tutor-header { padding: 10px 12px; }
+    .tutor-header .btn { font-size: 11px; padding: 4px 8px; }
+    .tutor-send { padding: 0 10px; }
+  }
 </style>
+
+<div style="max-width:1300px; margin:12px auto 0; padding:0 12px; display:flex; justify-content:space-between; align-items:center;">
+  <a href="/college/student-suite" class="btn btn-sm btn-outline-secondary" style="font-size:13px;">&larr; Student Suite</a>
+  <div style="display:flex; gap:8px;">
+    <a href="/student/dashboard" class="btn btn-sm btn-outline-primary" style="font-size:13px;">Dashboard</a>
+    <a href="/college/logout" class="btn btn-sm btn-outline-danger" style="font-size:13px;">Sign Out</a>
+  </div>
+</div>
 
 <div class="tutor-wrap">
   <div class="tutor-sidebar">

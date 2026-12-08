@@ -1,5 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Job Hunter — {{ college.name }}{% endblock %}
+<style>
+@media (max-width: 992px) {
+  .row > [class*="col-md-"] { flex: 0 0 100%; max-width: 100%; }
+}
+@media (max-width: 768px) {
+  .container { padding-left: 12px !important; padding-right: 12px !important; }
+  .filter-row, .d-flex.gap-2 { flex-wrap: wrap; gap: 8px; }
+  .filter-row > *, .d-flex.gap-2 > * { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { font-size: 12px; min-width: 700px; }
+  th, td { padding: 6px 4px !important; }
+  .btn-sm { padding: 5px 9px; font-size: 11px; }
+  h1, h2 { font-size: 1.3rem; }
+}
+@media (max-width: 480px) {
+  .filter-row > *, .d-flex.gap-2 > * { flex: 1 1 100%; }
+  .pagination { flex-wrap: wrap; gap: 4px; }
+  .pagination .page-link { padding: 4px 8px; font-size: 12px; }
+}
+</style>
+
 {% block content %}
 <script>
 // Session 133: bridge session to localStorage
