@@ -1,53 +1,53 @@
-# Charvak — 2-Minute College Demo Script
+# Charvak â€” 2-Minute College Demo Script
 
 ## Opening (10 sec)
 > "Hi [TPO/Principal], I'm [Name] from Charvak. We help colleges like yours
-> prove placement outcomes to NAAC/NBA — while giving every student a real
-> shot at ₹4-8 LPA jobs. Let me show you in 2 minutes."
+> prove placement outcomes to NAAC/NBA â€” while giving every student a real
+> shot at â‚¹4-8 LPA jobs. Let me show you in 2 minutes."
 
 ## Problem (20 sec)
 > "Right now, your placement cell struggles with three things:
-> 1. Tracking which students are actually preparing — or just showing up
+> 1. Tracking which students are actually preparing â€” or just showing up
 > 2. Proving skill outcomes to accreditation bodies with real evidence
 > 3. Getting students placed when they can't pass TCS NQT or Infosys coding rounds
 >
-> Charvak solves all three, for ₹499 per student per semester."
+> Charvak solves all three, for â‚¹499 per student per semester."
 
 ## Live Demo (60 sec)
 
-### Screen 1 — College Admin Dashboard (10 sec)
-> "Here's your placement cell dashboard — all enrolled students, their progress,
+### Screen 1 â€” College Admin Dashboard (10 sec)
+> "Here's your placement cell dashboard â€” all enrolled students, their progress,
 > certificates issued. **Everything is real-time.**"
 
-### Screen 2 — Coding Practice (15 sec)
-> "Your students get a professional code editor — Python, Java, C++.
+### Screen 2 â€” Coding Practice (15 sec)
+> "Your students get a professional code editor â€” Python, Java, C++.
 > Practice real TCS, Infosys, Wipro patterns with instant AI feedback.
-> **This alone would cost ₹2,500/year per student on LeetCode.**"
+> **This alone would cost â‚¹2,500/year per student on LeetCode.**"
 
-### Screen 3 — Job Hunter (15 sec)
-> "We surface 574+ real India jobs from Adzuna, LinkedIn, and Techmap —
-> matched to each student by their verified skills. **Not fake listings —
+### Screen 3 â€” Job Hunter (15 sec)
+> "We surface 600+ real India jobs from Adzuna, Naukri, LinkedIn, and JSearch â€”
+> matched to each student by their verified skills. **Not fake listings â€”
 > real jobs they can actually apply to.**"
 
-### Screen 4 — Mock Drives (10 sec)
+### Screen 4 â€” Mock Drives (10 sec)
 > "Full mock drives that simulate actual company rounds. Students get scored
 > across Aptitude, Coding, Technical, HR. **Your placement cell gets analytics
 > on every student.**"
 
-### Screen 5 — Verified Certificates (10 sec)
+### Screen 5 â€” Verified Certificates (10 sec)
 > "Every certificate is cryptographically signed. Employers can verify any
 > student's skills in 5 seconds by scanning a QR code. **No more fake resumes.**"
 
 ## Value (20 sec)
-> "₹499 per student per semester. Cheaper than a textbook. Bundles:
-> - AI Career Coach (worth ₹1,650/month on ChatGPT Plus)
-> - Verified Certificates (worth ₹500 each on Credly)
-> - Coding Practice (worth ₹2,500/year on LeetCode)
-> - Mock Drives (worth ₹2,000-5,000 each)
+> "â‚¹499 per student per semester. Cheaper than a textbook. Bundles:
+> - AI Career Coach (worth â‚¹1,650/month on ChatGPT Plus)
+> - Verified Certificates (worth â‚¹500 each on Credly)
+> - Coding Practice (worth â‚¹2,500/year on LeetCode)
+> - Mock Drives (worth â‚¹2,000-5,000 each)
 > - Job Hunter (574+ verified India jobs)
-> - Placement Analytics (worth ₹50,000+ as custom software)
+> - Placement Analytics (worth â‚¹50,000+ as custom software)
 >
-> **Total value per student: ₹20,000-30,000/semester. You pay ₹499.**"
+> **Total value per student: â‚¹20,000-30,000/semester. You pay â‚¹499.**"
 
 ## Close (10 sec)
 > "We're running a 4-week free pilot for 50 students. No contract, no commitment.
@@ -56,7 +56,7 @@
 
 ## Objection Handling
 
-**"₹499 is expensive"**
+**"â‚¹499 is expensive"**
 > "Cheaper than one textbook. Replaces 5 tools you're paying for separately."
 
 **"We use HackerRank"**
@@ -65,7 +65,7 @@
 
 **"What if students don't use it?"**
 > "Admin dashboard shows exactly who's active. Daily reports to placement cell.
-> Plus gamification — streaks, leaderboards, badges."
+> Plus gamification â€” streaks, leaderboards, badges."
 
 **"Can we try first?"**
 > "Absolutely. Free 4-week pilot for 50 students. We handle onboarding."

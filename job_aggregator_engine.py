@@ -13,7 +13,7 @@ logger = logging.getLogger("charvakit.job_aggregator")
 
 
 class AdzunaClient:
-    """Free Adzuna API Ã¢â‚¬â€ India coverage."""
+    """Free Adzuna API ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â India coverage."""
     
     BASE_URL = "https://api.adzuna.com/v1/api/jobs/in/search/1"
     
@@ -71,7 +71,7 @@ class JobAggregatorEngine:
     @property
     def naukri(self):
         if self._naukri is None:
-            # NaukriClient is defined at module bottom Ã¢â‚¬â€ use globals()
+            # NaukriClient is defined at module bottom ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â use globals()
             self._naukri = globals()["NaukriClient"]()
         return self._naukri
 
@@ -174,7 +174,7 @@ import re as _re_131
 
 
 class NaukriClient:
-    """Naukri India Ã¢â‚¬â€ public search API (no auth required)."""
+    """Naukri India ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â public search API (no auth required)."""
     BASE_URL = "https://www.naukri.com/jobapi/v3/search"
 
     def __init__(self):
@@ -207,7 +207,7 @@ class NaukriClient:
 
 
 class LinkedInClient:
-    """LinkedIn public guest job search Ã¢â‚¬â€ no auth required."""
+    """LinkedIn public guest job search ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no auth required."""
     BASE_URL = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
 
     def __init__(self):
@@ -269,7 +269,7 @@ class LinkedInClient:
 # Extend JobAggregatorEngine with Naukri + LinkedIn sync methods
 # ============================================================
 def _sync_naukri(self, keyword: str = "software engineer", limit: int = 30) -> dict:
-    """Naukri public API Ã¢â‚¬â€ may return HTTP 406 if blocked. Fails gracefully."""
+    """Naukri public API ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â may return HTTP 406 if blocked. Fails gracefully."""
     client = NaukriClient()
     try:
         raw_jobs = client.fetch_jobs(keyword=keyword, limit=limit)
@@ -278,7 +278,7 @@ def _sync_naukri(self, keyword: str = "software engineer", limit: int = 30) -> d
         return {"status": "skipped", "source": "naukri", "reason": "API blocked or unavailable"}
 
     if not raw_jobs:
-        logger.info("[naukri] API returned 0 jobs (likely blocked) Ã¢â‚¬â€ skipping")
+        logger.info("[naukri] API returned 0 jobs (likely blocked) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â skipping")
         return {"status": "skipped", "source": "naukri", "reason": "API blocked or no results"}
 
     conn = db.get_connection()
@@ -368,7 +368,7 @@ job_aggregator.sync_linkedin = _sync_linkedin.__get__(job_aggregator, JobAggrega
 
 
 def _sync_jsearch(self, keyword: str = "software engineer", limit: int = 100) -> dict:
-    """Session 137.2: JSearch fetcher (RapidAPI) â€” paginated via num_pages=5."""
+    """Session 137.2: JSearch fetcher (RapidAPI) Ã¢â‚¬â€ paginated via num_pages=5."""
     client = JSearchClient()
     raw_jobs = client.fetch_jobs(keyword=keyword, location="India", limit=limit)
     if not raw_jobs:
@@ -421,7 +421,7 @@ logger.info("[job_aggregator] Naukri + LinkedIn clients attached")
 
 
 # ============================================================
-# Unified refresh Ã¢â‚¬â€ runs all India sources, skips failures
+# Unified refresh ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â runs all India sources, skips failures
 # ============================================================
 def _refresh_all_sources(self, keyword: str = "software engineer") -> dict:
     """Run Adzuna + LinkedIn + Naukri (Naukri may skip). Returns per-source status."""
@@ -448,13 +448,61 @@ job_aggregator.refresh_all_sources = _refresh_all_sources.__get__(job_aggregator
 
 
 # ============================================================
+# SESSION 137.2.5: Multi-keyword refresh for Adzuna coverage
+# ============================================================
+DEFAULT_KEYWORDS = [
+    "software engineer",
+    "data analyst",
+    "python developer",
+    "react developer",
+    "devops engineer",
+    "business analyst",
+    "java developer",
+    "qa engineer",
+    "machine learning engineer",
+    "full stack developer",
+    "cloud engineer",
+    "android developer",
+]
+
+
+def _refresh_multi_keyword(self, keywords: list = None, adzuna_limit_per_kw: int = 100) -> dict:
+    """Session 137.2.5: Run Adzuna across multiple keywords for wider coverage.
+    Only runs Adzuna (the source that yields the most per query)."""
+    if keywords is None:
+        keywords = DEFAULT_KEYWORDS
+
+    results = {}
+    total_inserted = 0
+    for kw in keywords:
+        try:
+            res = self.sync_adzuna(keyword=kw, limit=adzuna_limit_per_kw)
+            results[kw] = res
+            total_inserted += res.get("inserted", 0)
+            logger.info(f"[multi-keyword] {kw}: inserted {res.get('inserted', 0)}")
+        except Exception as e:
+            logger.error(f"[multi-keyword] {kw} failed: {e}")
+            results[kw] = {"status": "error", "message": str(e)[:200]}
+
+    return {
+        "status": "success",
+        "keywords_processed": len(keywords),
+        "total_inserted": total_inserted,
+        "per_keyword": results,
+    }
+
+
+job_aggregator.refresh_multi_keyword = _refresh_multi_keyword.__get__(job_aggregator, JobAggregatorEngine)
+
+
+# ============================================================
 # SESSION 132: JSearch (RapidAPI) + Foundit (Monster India)
-# Appended at end of file Ã¢â‚¬â€ preserves all existing methods
+# Appended at end of file ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â preserves all existing methods
 # ============================================================
 
 
 class JSearchClient:
-    """JSearch via RapidAPI Ã¢â‚¬â€ aggregates Indeed, LinkedIn, Glassdoor."""
+    """JSearch via RapidAPI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â aggregates Indeed, LinkedIn, Glassdoor."""
     BASE_URL = "https://jsearch.p.rapidapi.com/search-v2"
 
     def __init__(self):
@@ -465,7 +513,7 @@ class JSearchClient:
 
     def fetch_jobs(self, keyword: str = "software engineer", location: str = "India", limit: int = 20) -> list:
         if not self.is_configured():
-            logger.warning("[jsearch] RAPIDAPI_KEY not set Ã¢â‚¬â€ skipping")
+            logger.warning("[jsearch] RAPIDAPI_KEY not set ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â skipping")
             return []
         headers = {
             "X-RapidAPI-Key": self.api_key,
@@ -500,7 +548,7 @@ class JSearchClient:
 
 
 class FounditClient:
-    """Foundit (Monster India) Ã¢â‚¬â€ public search API."""
+    """Foundit (Monster India) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â public search API."""
     BASE_URL = "https://www.foundit.in/middleware/jobsearch"
 
     def __init__(self):
