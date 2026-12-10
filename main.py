@@ -23583,6 +23583,15 @@ async def student_upgrade_page(request: Request):
     pro_status = subscription_engine.get_pro_status(student["student_id"])
     kit_limit = subscription_engine.check_kit_limit(student["student_id"])
 
+    # Session 140: check if student's college has active Pilot (shows "already covered" banner)
+    pilot_covered = False
+    try:
+        from college_subscription_engine import college_subscription_engine
+        _pilot_sub = college_subscription_engine.get_active_subscription(college["slug"])
+        pilot_covered = bool(_pilot_sub.get("has_subscription"))
+    except Exception:
+        pass
+
     return templates.TemplateResponse("student-upgrade.html", {
         "request": request,
         "college": college,
@@ -23591,6 +23600,7 @@ async def student_upgrade_page(request: Request):
         "kit_limit": kit_limit,
         "pro_price_rupees": PRO_MONTHLY_PRICE_PAISE // 100,
         "free_tier_limit": FREE_TIER_KIT_LIMIT,
+        "pilot_covered": pilot_covered,
     })
 
 
