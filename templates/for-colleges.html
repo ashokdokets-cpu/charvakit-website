@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% block title %}For Colleges - Charvak Placement Platform{% endblock %}
+{% block description %}Book a free 4-week pilot. Give every student a shot at Rs 4-8 LPA jobs. Prove placement outcomes to NAAC/NBA. Rs 499 per student per semester.{% endblock %}
+{% block content %}
+
+<style>
+  .fc-hero { background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%); color: #fff; padding: 64px 24px; border-radius: 0; margin: 0 -15px 40px; }
+  .fc-hero h1 { font-size: 2.6rem; font-weight: 800; line-height: 1.15; margin: 0 0 20px; max-width: 900px; margin-left: auto; margin-right: auto; }
+  .fc-hero p.lead { font-size: 1.2rem; opacity: 0.95; max-width: 720px; margin: 0 auto 32px; }
+  .fc-hero .fc-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .fc-hero .fc-ctas a { padding: 14px 32px; font-size: 1rem; font-weight: 700; border-radius: 10px; text-decoration: none; transition: transform 0.15s; }
+  .fc-hero .fc-ctas a:hover { transform: translateY(-2px); }
+  .fc-hero .cta-primary { background: #fff; color: #1e40af; }
+  .fc-hero .cta-secondary { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+  .fc-hero .fc-trust { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-top: 32px; font-size: 0.9rem; opacity: 0.9; }
+  .fc-hero .fc-trust span::before { content: "\2713"; margin-right: 6px; color: #86efac; font-weight: 700; }
+  .fc-section { max-width: 1100px; margin: 0 auto 56px; padding: 0 20px; }
+  .fc-section h2 { font-size: 2rem; font-weight: 800; text-align: center; margin-bottom: 12px; color: #1a1a2e; }
+  .fc-section p.subtitle { text-align: center; color: #6b7280; margin-bottom: 40px; font-size: 1.05rem; }
+  .fc-problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .fc-problem-card { background: #fef2f2; border-left: 4px solid #ef4444; padding: 20px 24px; border-radius: 8px; }
+  .fc-problem-card h3 { font-size: 1.05rem; font-weight: 700; color: #991b1b; margin: 0 0 8px; }
+  .fc-problem-card p { color: #7f1d1d; margin: 0; font-size: 0.95rem; }
+  .fc-solution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .fc-solution-card { background: #fff; border: 1px solid #e5e7eb; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  .fc-solution-card .icon { font-size: 2.4rem; margin-bottom: 12px; display: block; }
+  .fc-solution-card h3 { font-size: 1.1rem; font-weight: 700; color: #1a1a2e; margin: 0 0 8px; }
+  .fc-solution-card p { color: #6b7280; margin: 0; font-size: 0.92rem; line-height: 1.5; }
+  .fc-proof-bar { background: #f0fdf4; border: 1px solid #86efac; border-radius: 12px; padding: 32px 24px; margin-bottom: 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px; text-align: center; }
+  .fc-proof-bar .num { font-size: 2rem; font-weight: 800; color: #166534; }
+  .fc-proof-bar .label { font-size: 0.85rem; color: #15803d; margin-top: 4px; }
+  .fc-roi { background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%); border-radius: 16px; padding: 40px 32px; margin-bottom: 56px; }
+  .fc-roi input[type="number"] { width: 100%; padding: 14px 16px; font-size: 1.1rem; border: 2px solid #c7d2fe; border-radius: 10px; max-width: 200px; }
+  .fc-roi .roi-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 1rem; }
+  .fc-roi .roi-row.total { border-top: 2px solid #1e40af; border-bottom: none; margin-top: 8px; padding-top: 16px; font-size: 1.3rem; font-weight: 800; color: #1e40af; }
+  .fc-roi .roi-row .save { color: #059669; font-weight: 700; }
+  .fc-pilot-box { background: #fffbeb; border: 2px solid #fcd34d; border-radius: 16px; padding: 32px; margin-bottom: 56px; text-align: center; }
+  .fc-pilot-box h3 { color: #92400e; font-size: 1.5rem; margin: 0 0 12px; font-weight: 800; }
+  .fc-pilot-box ul { list-style: none; padding: 0; margin: 20px 0; display: inline-flex; gap: 24px; flex-wrap: wrap; justify-content: center; color: #78350f; font-weight: 600; }
+  .fc-pilot-box ul li::before { content: "\2713"; color: #16a34a; margin-right: 6px; font-weight: 800; }
+  .fc-faq-item { border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .fc-faq-item summary { padding: 18px 24px; font-weight: 700; cursor: pointer; background: #fff; font-size: 1rem; color: #1a1a2e; }
+  .fc-faq-item summary:hover { background: #f9fafb; }
+  .fc-faq-item div { padding: 0 24px 18px; color: #6b7280; font-size: 0.95rem; line-height: 1.6; }
+  .fc-form { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 40px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
+  .fc-form h2 { text-align: center; margin-bottom: 8px; }
+  .fc-form p.subtitle { text-align: center; color: #6b7280; margin-bottom: 28px; font-size: 1rem; }
+  .fc-form label { display: block; margin-bottom: 6px; font-weight: 600; color: #374151; font-size: 0.9rem; }
+  .fc-form input, .fc-form select { width: 100%; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 16px; font-size: 1rem; }
+  .fc-form input:focus, .fc-form select:focus { outline: none; border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30,64,175,0.15); }
+  .fc-form button { width: 100%; padding: 16px; background: #1e40af; color: #fff; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+  .fc-form button:hover { background: #1e3a8a; }
+  .fc-form .fineprint { text-align: center; color: #9ca3af; font-size: 0.8rem; margin-top: 16px; }
+  @media (max-width: 768px) {
+    .fc-hero h1 { font-size: 1.8rem; }
+    .fc-hero p.lead { font-size: 1rem; }
+    .fc-section h2 { font-size: 1.5rem; }
+    .fc-roi input[type="number"] { max-width: 100%; }
+  }
+</style>
+
+<!-- ============================================================ -->
+<!-- HERO                                                          -->
+<!-- ============================================================ -->
+<div class="fc-hero">
+  <h1>Give every student a shot at Rs 4-8 LPA jobs</h1>
+  <p class="lead">Prove placement outcomes to NAAC/NBA. Give every enrolled student access to coding practice, verified certificates, real job openings, and an AI career coach. All for Rs 499 per student per semester.</p>
+  <div class="fc-ctas">
+    <a href="#book-pilot" class="cta-primary">Book Free 4-Week Pilot</a>
+    <a href="/demo" class="cta-secondary">See Live Demo</a>
+  </div>
+  <div class="fc-trust">
+    <span>No contract</span>
+    <span>No commitment</span>
+    <span>We handle onboarding</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- THE PROBLEM                                                   -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <h2>The placement cell problem</h2>
+  <p class="subtitle">Three things every TPO struggles with</p>
+  <div class="fc-problem-grid">
+    <div class="fc-problem-card">
+      <h3>1. Tracking chaos</h3>
+      <p>You can't tell which students are actually preparing and which are just showing up. No visibility into prep progress.</p>
+    </div>
+    <div class="fc-problem-card">
+      <h3>2. NAAC/NBA evidence gap</h3>
+      <p>Proving skill outcomes to accreditation bodies requires evidence you don't have. Manual tracking wastes weeks.</p>
+    </div>
+    <div class="fc-problem-card">
+      <h3>3. Placement below potential</h3>
+      <p>Students can't pass TCS NQT, Infosys, or Wipro rounds. No structured prep, no feedback, no path forward.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- THE SOLUTION                                                  -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <h2>What Charvak delivers</h2>
+  <p class="subtitle">Six tools every student gets, bundled in one platform</p>
+  <div class="fc-solution-grid">
+    <div class="fc-solution-card">
+      <span class="icon">&#127963;</span>
+      <h3>TPO Dashboard</h3>
+      <p>Real-time view of every enrolled student - assessments, certificates, placement pipeline. CSV exports for management.</p>
+    </div>
+    <div class="fc-solution-card">
+      <span class="icon">&#128218;</span>
+      <h3>Coding Practice</h3>
+      <p>238 curated problems with live code execution (Python, Java, C++, JS, Go). TCS/Infosys/Wipro patterns.</p>
+    </div>
+    <div class="fc-solution-card">
+      <span class="icon">&#128188;</span>
+      <h3>India Job Radar</h3>
+      <p>1,800+ verified India jobs from major Indian job boards and platforms. Ranked by student's verified skills.</p>
+    </div>
+    <div class="fc-solution-card">
+      <span class="icon">&#129302;</span>
+      <h3>AI Career Coach</h3>
+      <p>24/7 AI tutor for every student - resume reviews, interview prep, career strategy. Powered by GPT-4.</p>
+    </div>
+    <div class="fc-solution-card">
+      <span class="icon">&#127919;</span>
+      <h3>Company Mock Drives</h3>
+      <p>Automated drills simulating TCS NQT, Infosys, Wipro, Accenture. Scored across Aptitude, Coding, Technical, HR.</p>
+    </div>
+    <div class="fc-solution-card">
+      <span class="icon">&#127942;</span>
+      <h3>Verified Certificates</h3>
+      <p>QR-verifiable, tamper-proof certificates. Employers can verify skills in 5 seconds. NAAC/NBA ready evidence.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- LIVE PROOF                                                    -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <div class="fc-proof-bar">
+    <div>
+      <div class="num">{{ live_jobs if live_jobs else '1800+' }}</div>
+      <div class="label">Verified India jobs</div>
+    </div>
+    <div>
+      <div class="num">{{ live_problems if live_problems else '238' }}</div>
+      <div class="label">Coding problems</div>
+    </div>
+    <div>
+      <div class="num">{{ live_colleges if live_colleges else '5' }}</div>
+      <div class="label">Active colleges</div>
+    </div>
+    <div>
+      <div class="num">97%</div>
+      <div class="label">Cost savings vs alternatives</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ROI CALCULATOR                                                -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <div class="fc-roi">
+    <h2 style="text-align: center; margin-bottom: 12px;">See your savings</h2>
+    <p class="subtitle" style="text-align: center; color: #6b7280; margin-bottom: 24px;">Enter your student count to see the math</p>
+    <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
+      <label style="font-weight: 600; color: #374151;">Student count:</label>
+      <input type="number" id="studentCount" value="500" min="25" step="25">
+    </div>
+    <div style="max-width: 640px; margin: 0 auto;">
+      <div class="roi-row"><span>Charvak cost (Rs 499/student)</span><span id="charvakCost">Rs 2,49,500</span></div>
+      <div class="roi-row"><span>Coding practice platform equivalent (Rs 1,250/student)</span><span id="codingPracticeCost">Rs 6,25,000</span></div>
+      <div class="roi-row"><span>AI assistant subscription equivalent (Rs 9,900/student)</span><span id="aiAssistCost">Rs 49,50,000</span></div>
+      <div class="roi-row"><span>Mock drives (Rs 2,000/student)</span><span id="mockCost">Rs 10,00,000</span></div>
+      <div class="roi-row"><span>Custom placement software (one-time)</span><span>Rs 5,00,000</span></div>
+      <div class="roi-row total"><span>Your total savings</span><span class="save" id="totalSavings">Rs 68,25,500</span></div>
+    </div>
+    <p style="text-align: center; color: #6b7280; margin-top: 20px; font-size: 0.9rem;">That's <strong id="savingsPercent">97%</strong> less than building it yourself</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- PILOT TERMS                                                   -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <div class="fc-pilot-box">
+    <h3>Free 4-week pilot. No strings attached.</h3>
+    <p style="color: #78350f; margin-bottom: 8px;">Try the complete platform with 50 of your students. See results before paying.</p>
+    <ul>
+      <li>4 weeks free</li>
+      <li>50 students</li>
+      <li>No contract</li>
+      <li>We handle onboarding</li>
+    </ul>
+    <p style="color: #92400e; margin: 16px 0 0; font-size: 0.95rem;">If placement rate doesn't improve, you don't pay.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FAQ / OBJECTION HANDLING                                      -->
+<!-- ============================================================ -->
+<div class="fc-section">
+  <h2>Common questions</h2>
+  <p class="subtitle">What TPOs usually ask</p>
+  <div style="max-width: 800px; margin: 0 auto;">
+    <details class="fc-faq-item">
+      <summary>Rs 499 per student per semester - really?</summary>
+      <div>Yes. That's the complete platform for every enrolled student for a full semester. Includes TPO dashboard, coding practice, India job radar, AI career coach, mock drives, and verified certificates. No hidden fees, no per-feature charges.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>We already use a coding practice platform. Why switch?</summary>
+      <div>Those are great for coding practice. But they don't give you: TPO dashboards, NAAC/NBA evidence, verified QR certificates, AI career coaching, mock drives, or a curated India job radar. Charvak replaces all of those. Run both - see which produces better placement outcomes.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>What if students don't use it?</summary>
+      <div>The TPO dashboard shows exactly who's active. You can send reminders to specific students. Plus, the platform uses gamification (streaks, leaderboards, badges) to keep students engaged. Our 5 active colleges see average weekly engagement rates above 60%.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>Can we try before committing?</summary>
+      <div>Absolutely. We offer a free 4-week pilot for 50 students. No contract, no commitment. If it doesn't work for your college, you don't pay anything.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>How does this help with NAAC/NBA?</summary>
+      <div>Every certificate is HMAC-verifiable. Every assessment is scored and timestamped. Every placement is tracked. You can export a complete evidence pack at any time - assessments, outcomes, certificates, placements. That's exactly what NAAC/NBA reviewers ask for.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>What happens when the semester ends?</summary>
+      <div>Students drop to the free tier. If a student wants to keep Pro features (unlimited AI coach, coding practice, mock drives), they can upgrade to Student Pro at Rs 199/month. Many choose to continue because they love the platform.</div>
+    </details>
+    <details class="fc-faq-item">
+      <summary>Can we white-label it as our own platform?</summary>
+      <div>Yes. College Pilot includes a branded subdomain - yourcollege.charvakit.com - with your logo, your colors, your college name. Your students see your portal. Charvak powers it invisibly.</div>
+    </details>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- BOOKING FORM                                                  -->
+<!-- ============================================================ -->
+<div class="fc-section" id="book-pilot">
+  <div class="fc-form">
+    <h2>Book your free 4-week pilot</h2>
+    <p class="subtitle">We'll set up your college portal within 48 hours</p>
+    <form id="pilotForm" onsubmit="handlePilotSubmit(event)">
+      <label>College name *</label>
+      <input type="text" name="college_name" required placeholder="e.g., Andhra Christian College of Engineering">
+      
+      <label>Your name *</label>
+      <input type="text" name="tpo_name" required placeholder="e.g., Dr. Ramesh Kumar">
+      
+      <label>Your role</label>
+      <select name="role">
+        <option value="tpo">Training & Placement Officer</option>
+        <option value="principal">Principal</option>
+        <option value="hod">Head of Department</option>
+        <option value="director">Director</option>
+        <option value="other">Other</option>
+      </select>
+      
+      <label>Email *</label>
+      <input type="email" name="email" required placeholder="you@college.edu.in">
+      
+      <label>Phone (with country code)</label>
+      <input type="tel" name="phone" placeholder="+91 98765 43210">
+      
+      <label>Approximate student count</label>
+      <input type="number" name="student_count" placeholder="500" min="25">
+      
+      <button type="submit">Book Free Pilot</button>
+      <p class="fineprint">We respond within 24 hours. No commitment required.</p>
+    </form>
+  </div>
+</div>
+
+<script>
+function formatINR(n) {
+  return "Rs " + n.toLocaleString("en-IN");
+}
+
+function updateROI() {
+  var count = parseInt(document.getElementById('studentCount').value) || 500;
+  var charvak = count * 499;
+  var codingPractice = count * 1250;
+  var aiAssist = count * 9900;
+  var mock = count * 2000;
+  var customSoftware = 500000;
+  var totalAlt = codingPractice + aiAssist + mock + customSoftware;
+  var savings = totalAlt - charvak;
+  var percent = Math.round((savings / totalAlt) * 100);
+  
+  document.getElementById('charvakCost').textContent = formatINR(charvak);
+  document.getElementById('codingPracticeCost').textContent = formatINR(codingPractice);
+  document.getElementById('aiAssistCost').textContent = formatINR(aiAssist);
+  document.getElementById('mockCost').textContent = formatINR(mock);
+  document.getElementById('totalSavings').textContent = formatINR(savings);
+  document.getElementById('savingsPercent').textContent = percent + "%";
+}
+
+document.getElementById('studentCount').addEventListener('input', updateROI);
+updateROI();
+
+function handlePilotSubmit(e) {
+  e.preventDefault();
+  var form = e.target;
+  var data = {};
+  for (var i = 0; i < form.elements.length; i++) {
+    var el = form.elements[i];
+    if (el.name) data[el.name] = el.value;
+  }
+  
+  fetch('/api/for-colleges/pilot', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(resp) {
+    if (resp.status === 'success') {
+      form.innerHTML = '<div style="text-align:center; padding: 40px 20px;"><div style="font-size: 3rem; margin-bottom: 16px;">\u2705</div><h3 style="color: #166534; margin-bottom: 8px;">Pilot request received!</h3><p style="color: #6b7280;">We\'ll reach out within 24 hours to schedule your onboarding call.</p></div>';
+    } else {
+      alert('Error: ' + (resp.message || 'Please try again'));
+    }
+  })
+  .catch(function(err) {
+    alert('Network error. Please email hr@charvakit.com directly.');
+  });
+}
+</script>
+
+{% endblock %}
