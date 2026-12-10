@@ -22,7 +22,7 @@
 ### Screen 2 - Coding Practice (15 sec)
 > "Your students get a professional code editor - Python, Java, C++.
 > Practice real TCS, Infosys, Wipro patterns with instant AI feedback.
-> **This alone would cost Rs 2,500/year per student on LeetCode.**"
+> **This alone would cost Rs 2,500/year per student on coding practice platforms.**"
 
 ### Screen 3 - Job Hunter (15 sec)
 > "We surface 1,800+ real India jobs from Adzuna, Naukri, LinkedIn, and JSearch -
@@ -44,9 +44,9 @@
 
 ## Value (20 sec)
 > "Rs 499 per student per semester. Cheaper than a textbook. Bundles:
-> - AI Career Coach (worth Rs 1,650/month on ChatGPT Plus)
-> - Verified Certificates (worth Rs 500 each on Credly)
-> - Coding Practice (worth Rs 2,500/year on LeetCode)
+> - AI Career Coach (worth Rs 1,650/month on premium AI assistants)
+> - Verified Certificates (worth Rs 500 each on certificate platforms)
+> - Coding Practice (worth Rs 2,500/year on coding practice platforms)
 > - Mock Drives (worth Rs 2,000-5,000 each)
 > - Job Hunter (1,800+ verified India jobs)
 > - Placement Analytics (worth Rs 50,000+ as custom software)
@@ -63,7 +63,7 @@
 **"Rs 499 is expensive"**
 > "Cheaper than one textbook. Replaces 5 tools you're paying for separately."
 
-**"We use HackerRank"**
+**"We already use a coding assessment platform"**
 > "Great for coding. But no verified certs, no AI coach, no placement analytics
 > for NAAC. Run both. See who does better."
 
