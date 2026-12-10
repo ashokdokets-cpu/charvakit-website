@@ -220,6 +220,48 @@ PITCH = {
 }
 
 
+
+# ============================================================
+# MULTI-CURRENCY HELPERS (uses existing currency-utils.js)
+# ============================================================
+def price_html(inr_amount, show_period=False, period=""):
+    """
+    Generate HTML snippet that auto-converts via currency-utils.js.
+    Usage in templates: {{ price_html(499, True, "semester") | safe }}
+    """
+    html = f'<span data-inr="{inr_amount}" class="price-display">Rs {inr_amount:,}</span>'
+    if show_period and period:
+        html += f' <small class="text-muted">/{period}</small>'
+    return html
+
+
+def format_inr(amount):
+    """Format as Rs X,XXX (INR display, used before currency conversion kicks in)."""
+    return f"Rs {amount:,}"
+
+
+# ============================================================
+# TEMPLATE CONTEXT BUILDER
+# ============================================================
+def template_context():
+    """
+    Returns a dict that templates can receive to build pricing UI.
+    All amounts are INR base; currency-utils.js handles display conversion.
+    """
+    return {
+        "plans": PLANS,
+        "credit_packs": CREDIT_PACKS,
+        "premium_courses": PREMIUM_COURSES,
+        "internship_tiers": AI_INTERNSHIP_TIERS,
+        "feature_matrix": FEATURE_MATRIX,
+        "pitch": PITCH,
+        "college_price": COLLEGE_PRICE_PER_STUDENT_PER_SEMESTER_INR,
+        "student_price": STUDENT_PRO_MONTHLY_INR,
+        "college_min_seats": COLLEGE_MIN_SEATS,
+        "pilot_weeks": COLLEGE_PILOT_FREE_TRIAL_WEEKS,
+        "pilot_cap": COLLEGE_PILOT_FREE_TRIAL_STUDENT_CAP,
+    }
+
 if __name__ == "__main__":
     print("=== Charvak Pricing Config ===")
     print()
