@@ -1859,7 +1859,12 @@ async def custom_assessment(request: Request):
 
 @app.get("/pricing", response_class=HTMLResponse)
 async def pricing_page(request: Request):
-    return template_response("pricing.html", request, "Pricing - Charvak IT Consulting")
+    try:
+        from pricing_config import template_context
+        _pricing_ctx = template_context()
+    except Exception:
+        _pricing_ctx = {}
+    return template_response("pricing.html", request, "Pricing - Charvak IT Consulting", pricing=_pricing_ctx)
 
 
 # ============================================================

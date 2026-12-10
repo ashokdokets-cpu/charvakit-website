@@ -3,6 +3,118 @@
 {% block description %}Complete pricing for Charvak services, AI tools, and products. Auto-converted to your currency.{% endblock %}
 {% block content %}
 
+<!-- ============================================================ -->
+<!-- SESSION 140: PRIMARY TIERS - College Pilot + Student Pro     -->
+<!-- ============================================================ -->
+<section class="mb-5" id="primary-plans" style="padding: 40px 0;">
+  <div class="text-center mb-4">
+    <span class="badge bg-success mb-2" style="font-size:13px; padding:6px 14px;">MOST POPULAR</span>
+    <h2 class="display-6 fw-bold mb-2">Placement-ready in 4 weeks</h2>
+    <p class="lead text-muted">One platform. Two plans. Everything you need for hiring outcomes.</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- COLLEGE PILOT -->
+    <div class="col-lg-6">
+      <div class="card h-100 border-2" style="border-color: #1e40af !important; border-radius: 16px; box-shadow: 0 8px 24px rgba(30,64,175,0.12);">
+        <div class="card-body p-4">
+          <span class="badge bg-primary mb-2" style="font-size:12px;">FOR COLLEGES</span>
+          <h3 class="fw-bold mb-1" style="font-size:1.5rem;">College Pilot</h3>
+          <p class="text-muted small mb-3">Complete placement stack for your institution</p>
+          <div class="mb-3">
+            <span class="display-5 fw-bold" data-inr="499" style="color:#1e40af;">Rs 499</span>
+            <span class="text-muted ms-2">/ student / semester</span>
+          </div>
+          <p class="text-muted small mb-3">Minimum {{ pricing.college_min_seats if pricing else 25 }} seats &middot; Free 4-week pilot for 50 students</p>
+          <hr>
+          <ul class="list-unstyled mb-4" style="font-size:14px;">
+            <li class="mb-2">&#10003; <strong>TPO Dashboard</strong> - real-time view of every student</li>
+            <li class="mb-2">&#10003; <strong>238 coding problems</strong> + Judge0 execution</li>
+            <li class="mb-2">&#10003; <strong>1,800+ India jobs</strong> ranked by match score</li>
+            <li class="mb-2">&#10003; <strong>AI Career Coach</strong> - unlimited for all students</li>
+            <li class="mb-2">&#10003; <strong>Company mock drives</strong> (TCS, Infosys, Wipro)</li>
+            <li class="mb-2">&#10003; <strong>Verified QR certificates</strong> (NAAC/NBA ready)</li>
+            <li class="mb-2">&#10003; <strong>CSV bulk onboarding</strong> + analytics exports</li>
+            <li class="mb-2">&#10003; <strong>White-label portal</strong> (yourcollege.charvakit.com)</li>
+          </ul>
+          <a href="/for-colleges" class="btn btn-primary btn-lg w-100 fw-bold" style="background:#1e40af; border:none;">Book Free 4-Week Pilot &rarr;</a>
+          <div class="text-center text-muted small mt-2">No contract, no commitment</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENT PRO -->
+    <div class="col-lg-6">
+      <div class="card h-100 border-2" style="border-color: #10b981 !important; border-radius: 16px; box-shadow: 0 8px 24px rgba(16,185,129,0.12);">
+        <div class="card-body p-4">
+          <span class="badge bg-success mb-2" style="font-size:12px;">FOR STUDENTS</span>
+          <h3 class="fw-bold mb-1" style="font-size:1.5rem;">Student Pro</h3>
+          <p class="text-muted small mb-3">Unlimited career tools for individual learners</p>
+          <div class="mb-3">
+            <span class="display-5 fw-bold" data-inr="199" style="color:#10b981;">Rs 199</span>
+            <span class="text-muted ms-2">/ month</span>
+          </div>
+          <p class="text-muted small mb-3">Cancel anytime &middot; Free tier with 3 kits/month included</p>
+          <hr>
+          <ul class="list-unstyled mb-4" style="font-size:14px;">
+            <li class="mb-2">&#10003; <strong>Unlimited AI career kits</strong> (resume + cover letter)</li>
+            <li class="mb-2">&#10003; <strong>Unlimited AI Career Coach</strong> (24/7 ChatGPT-4 powered)</li>
+            <li class="mb-2">&#10003; <strong>Unlimited job applications</strong> on India Radar</li>
+            <li class="mb-2">&#10003; <strong>Full 238 coding problems</strong> + Judge0</li>
+            <li class="mb-2">&#10003; <strong>Unlimited mock drives</strong></li>
+            <li class="mb-2">&#10003; <strong>Unlimited verified certificates</strong></li>
+            <li class="mb-2">&#10003; <strong>Priority support</strong></li>
+          </ul>
+          <a href="/student/upgrade" class="btn btn-success btn-lg w-100 fw-bold" style="border:none;">Upgrade to Pro &rarr;</a>
+          <div class="text-center text-muted small mt-2">Rs 199/month &middot; less than a movie ticket</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="mt-5">
+    <h3 class="h4 fw-bold mb-3">Full feature comparison</h3>
+    <div class="table-responsive" style="border-radius:12px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+      <table class="table table-hover mb-0" style="background:#fff;">
+        <thead style="background:#f8fafc;">
+          <tr>
+            <th style="padding:14px 16px; font-size:13px; text-transform:uppercase; color:#6b7280; font-weight:700;">Feature</th>
+            <th class="text-center" style="padding:14px 16px; font-size:13px; text-transform:uppercase; color:#6b7280; font-weight:700;">Free</th>
+            <th class="text-center" style="padding:14px 16px; font-size:13px; text-transform:uppercase; color:#10b981; font-weight:700;">Student Pro<br><span style="font-weight:400; font-size:11px;">Rs 199/mo</span></th>
+            <th class="text-center" style="padding:14px 16px; font-size:13px; text-transform:uppercase; color:#1e40af; font-weight:700;">College Pilot<br><span style="font-weight:400; font-size:11px;">Rs 499/sem</span></th>
+          </tr>
+        </thead>
+        <tbody style="font-size:14px;">
+          <tr><td style="padding:12px 16px;">AI Career Kits</td><td class="text-center">3/month</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">AI Career Coach</td><td class="text-center">5/day</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Job Applications</td><td class="text-center">5/month</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Coding Practice</td><td class="text-center">Starter</td><td class="text-center"><strong>238 problems</strong></td><td class="text-center"><strong>238 problems</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Judge0 Code Execution</td><td class="text-center">Limited</td><td class="text-center"><strong>Full</strong></td><td class="text-center"><strong>Full</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Mock Drives</td><td class="text-center">1/month</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Verified Certificates</td><td class="text-center">&mdash;</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Resume Tailoring</td><td class="text-center">&mdash;</td><td class="text-center"><strong>Unlimited</strong></td><td class="text-center"><strong>Unlimited</strong></td></tr>
+          <tr><td style="padding:12px 16px;">Interview Prep</td><td class="text-center">Limited</td><td class="text-center"><strong>Full suite</strong></td><td class="text-center"><strong>Full suite</strong></td></tr>
+          <tr style="border-top:2px solid #e5e7eb;"><td style="padding:12px 16px;"><strong>TPO Dashboard</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>Placement Analytics</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>CSV Bulk Onboarding</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>White-Label Portal</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>Company Mock Drives</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>NAAC/NBA Evidence Pack</strong></td><td class="text-center">&mdash;</td><td class="text-center">&mdash;</td><td class="text-center"><strong style="color:#1e40af;">&#10003;</strong></td></tr>
+          <tr><td style="padding:12px 16px;"><strong>Priority Support</strong></td><td class="text-center">&mdash;</td><td class="text-center">&#10003;</td><td class="text-center">&#10003;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-center text-muted small mt-3 mb-0">All plans include multi-currency support (12 currencies) &middot; Razorpay + PayPal payments</p>
+  </div>
+</section>
+
+<div class="border-top border-2 mb-5" style="border-color:#e5e7eb !important;"></div>
+
+<!-- ============================================================ -->
+<!-- EXISTING CONTENT BELOW -->
+<!-- ============================================================ -->
+
 <div class="container py-5">
 
     <div class="text-center mb-4">
