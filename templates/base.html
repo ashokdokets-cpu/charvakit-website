@@ -218,11 +218,11 @@ window.addEventListener('charvak:mainready', function() {
             }
         }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   Session 100 â€” TOP AUTH DROPDOWN FIX
+/* ══════════════════════════════════════════════════════════════
+   Session 100 — TOP AUTH DROPDOWN FIX
    The dropdown was at z-index: 1000, hidden behind the nav (9999).
    This overrides Bootstrap's default with maximum specificity.
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ══════════════════════════════════════════════════════════════ */
 
 /* Ensure the dropdown opens above the nav (9999) */
 .dropdown-menu.dropdown-menu-end {
@@ -291,7 +291,7 @@ body .dropdown-menu.dropdown-menu-end {
 }
 /* /top-auth-v4 */
 
-/* top-auth-v6: DEFINITIVE DROPDOWN FIX â€” position from top, no viewport tricks */
+/* top-auth-v6: DEFINITIVE DROPDOWN FIX — position from top, no viewport tricks */
 #topAuthInWrapper {
     position: fixed !important;
     top: 8px !important;
@@ -309,7 +309,7 @@ body .dropdown-menu.dropdown-menu-end {
 /* Force the dropdown to appear right below the avatar, not at top:100% */
 #topAuthIn .dropdown-menu {
     position: absolute !important;
-    top: 40px !important;          /* 40px below the toggle â€” avatar is ~32px tall */
+    top: 40px !important;          /* 40px below the toggle — avatar is ~32px tall */
     right: 0 !important;
     z-index: 10501 !important;
     display: none !important;
@@ -353,7 +353,7 @@ body.logged-in #topAuthIn {
     gtag('js', new Date());
     gtag('config', 'G-HVHHD3KJ9G');
 
-    // N3.1 â€” Charvak funnel event helper
+    // N3.1 — Charvak funnel event helper
     window.charvakTrack = function(eventName, params) {
       if (typeof gtag === 'function') {
         gtag('event', eventName, params || {});
@@ -433,61 +433,61 @@ body.logged-in #topAuthIn {
                 <div class="d-flex align-items-center gap-2">
                     <select class="form-select form-select-sm d-inline-block w-auto bg-dark text-white border-secondary" id="langSelector" onchange="changeLanguage(this.value)" aria-label="Select language" style="max-width:90px; font-size:0.8rem;">
                                                         <option value="en">English</option>
-                            <option value="hi">à¤¹à¤¿à¤¨à¥à¤¦à¥€</option>
-                            <option value="te">à°¤à±†à°²à±à°—à±</option>
-                            <option value="ta">à®¤à®®à®¿à®´à¯</option>
-                            <option value="kn">à²•à²¨à³à²¨à²¡</option>
-                            <option value="ml">à´®à´²à´¯à´¾à´³à´‚</option>
-                            <option value="mr">à¤®à¤°à¤¾à¤ à¥€</option>
-                            <option value="bn">à¦¬à¦¾à¦‚à¦²à¦¾</option>
-                            <option value="gu">àª—à«àªœàª°àª¾àª¤à«€</option>
-                            <option value="pa">à¨ªà©°à¨œà¨¾à¨¬à©€</option>
-                            <option value="es">EspaÃ±ol</option>
-                            <option value="fr">FranÃ§ais</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="te">తెలుగు</option>
+                            <option value="ta">தமிழ்</option>
+                            <option value="kn">ಕನ್ನಡ</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="mr">मराठी</option>
+                            <option value="bn">বাংলা</option>
+                            <option value="gu">ગુજરાતી</option>
+                            <option value="pa">ਪੰਜਾਬੀ</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
                             <option value="de">Deutsch</option>
-                            <option value="pt">PortuguÃªs</option>
+                            <option value="pt">Português</option>
                             <option value="it">Italiano</option>
                             <option value="nl">Nederlands</option>
-                            <option value="ru">Ð ÑƒÑÑÐºÐ¸Ð¹</option>
-                            <option value="ar">Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©</option>
-                            <option value="zh">ä¸­æ–‡</option>
-                            <option value="ja">æ—¥æœ¬èªž</option>
-                            <option value="ko">í•œêµ­ì–´</option>
-                            <option value="tr">TÃ¼rkÃ§e</option>
-                            <option value="vi">Tiáº¿ng Viá»‡t</option>
-                            <option value="th">à¹„à¸—à¸¢</option>
+                            <option value="ru">Русский</option>
+                            <option value="ar">العربية</option>
+                            <option value="zh">中文</option>
+                            <option value="ja">日本語</option>
+                            <option value="ko">한국어</option>
+                            <option value="tr">Türkçe</option>
+                            <option value="vi">Tiếng Việt</option>
+                            <option value="th">ไทย</option>
                             <option value="id">Bahasa Indonesia</option>
                             <option value="ms">Bahasa Melayu</option>
                             <option value="fil">Filipino</option>
                             <option value="sw">Kiswahili</option>
-                            <option value="am">áŠ áˆ›áˆ­áŠ›</option>
+                            <option value="am">አማርኛ</option>
                             <option value="ha">Hausa</option>
-                            <option value="yo">YorÃ¹bÃ¡</option>
+                            <option value="yo">Yorùbá</option>
                             <option value="ig">Igbo</option>
                             <option value="zu">isiZulu</option>
                             <option value="so">Soomaali</option></select>
                     <select class="form-select form-select-sm d-inline-block w-auto bg-dark text-white border-secondary" id="currencySelector" onchange="changeCurrency(this.value)" aria-label="Select currency" style="max-width:80px; font-size:0.8rem;">
-                                                        <option value="INR" selected>â‚¹ INR</option>
+                                                        <option value="INR" selected>₹ INR</option>
                             <option value="USD">$ USD</option>
-                            <option value="EUR">â‚¬ EUR</option>
-                            <option value="GBP">Â£ GBP</option>
-                            <option value="AED">Ã˜Â¯.Ã˜Â¥ AED</option>
+                            <option value="EUR">€ EUR</option>
+                            <option value="GBP">£ GBP</option>
+                            <option value="AED">Ø¯.Ø¥ AED</option>
                             <option value="SGD">S$ SGD</option>
                             <option value="AUD">A$ AUD</option>
                             <option value="CAD">C$ CAD</option>
-                            <option value="JPY">Â¥ JPY</option>
-                            <option value="CNY">Â¥ CNY</option>
+                            <option value="JPY">¥ JPY</option>
+                            <option value="CNY">¥ CNY</option>
                             <option value="BRL">R$ BRL</option>
-                            <option value="NGN">â‚¦ NGN</option>
+                            <option value="NGN">₦ NGN</option>
                             <option value="ZAR">R ZAR</option></select>
                 </div>
                 <!-- RIGHT: Auth CTAs -->
                 <div class="d-flex align-items-center gap-3">
                     <!-- Logged out CTAs (shown by default, hidden by JS when authed) -->
                     <div id="topAuthOut" class="d-flex align-items-center gap-3">
-                        <a href="/demo" class="text-white text-decoration-none small fw-bold" style="opacity:1; color:#ffc107 !important;">ðŸŽ¬ See Live Demo</a>
+                        <a href="/demo" class="text-white text-decoration-none small fw-bold" style="opacity:1; color:#ffc107 !important;">🎬 See Live Demo</a>
                         <a href="/login" class="text-white text-decoration-none small" style="opacity:0.85;">Sign In</a>
-                        <a href="/register" class="btn btn-sm" style="background:#3ba591; color:#fff; font-weight:600; padding:4px 14px; border-radius:6px; white-space:nowrap;">Get Started â†’</a>
+                        <a href="/register" class="btn btn-sm" style="background:#3ba591; color:#fff; font-weight:600; padding:4px 14px; border-radius:6px; white-space:nowrap;">Get Started →</a>
                     </div>
                     <!-- Logged in: auth dropdown (hidden by default, shown by JS) -->
                     
@@ -548,7 +548,7 @@ body.logged-in #topAuthIn {
                     <ul class="dropdown-menu">
                         <li><h6 class="dropdown-header">Certificates</h6></li>
                         <li><a class="dropdown-item" style="color:#3ba591;font-weight:600;" href="/readiness-check">Readiness Check (Free)</a></li>
-                        <li><a class="dropdown-item" href="/student/engagement">â­ My Progress</a></li>
+                        <li><a class="dropdown-item" href="/student/engagement">⭐ My Progress</a></li>
                         <li><a class="dropdown-item" href="/my-results">My Results</a></li>
                         <li><a class="dropdown-item" href="/my-reports">My Reports</a></li>
                         <li><a class="dropdown-item" href="/passport/me">My Passport</a></li>
@@ -575,7 +575,7 @@ body.logged-in #topAuthIn {
                         <li><a class="dropdown-item" style="color:#3ba591;font-weight:600;" href="/jd-assessment">JD Scanner</a></li>
                         <li><a class="dropdown-item" style="color:#3ba591;font-weight:600;" href="/open-roles">Open Roles</a></li>
                         <li><a class="dropdown-item" href="/job-board" data-i18n="nav_services.job_board">Job Board</a></li>
-                        <li><a class="dropdown-item" href="/verified-jobs" style="color:#3ba591;font-weight:600;">ðŸ”¥ Verified Jobs (India)</a></li>
+                        <li><a class="dropdown-item" href="/verified-jobs" style="color:#3ba591;font-weight:600;">🔥 Verified Jobs (India)</a></li>
                         <li><a class="dropdown-item" href="/micro-internship" data-i18n="nav_services.micro_internship">Micro-Internship</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><h6 class="dropdown-header">Career Tools</h6></li>
@@ -583,7 +583,7 @@ body.logged-in #topAuthIn {
                         <li><a class="dropdown-item" href="/career-center" data-i18n="nav_services.career_center">My Career Center</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li><h6 class="dropdown-header">For Employers</h6></li>
-                        <li><a class="dropdown-item" style="color:#3ba591;font-weight:600;" href="/employers">ðŸ¢ Hire Talent (Public)</a></li>
+                        <li><a class="dropdown-item" style="color:#3ba591;font-weight:600;" href="/employers">🏢 Hire Talent (Public)</a></li>
                         <li><a class="dropdown-item" href="/employer/dashboard">Employer Dashboard (Internal)</a></li>
                         <li><a class="dropdown-item" href="/recruiter/dashboard"><strong>Recruiter Pipeline</strong> (all sources)</a></li>
                         <li><a class="dropdown-item" href="/screen/dashboard">AI Screen Dashboard</a></li>
@@ -696,10 +696,10 @@ body.logged-in #topAuthIn {
 <a href="https://www.linkedin.com/in/bhavya-m-charvakit/" target="_blank" class="text-white" aria-label="Connect with Charvak on LinkedIn"><i class="bi bi-linkedin fs-5"></i></a>
                     </div>
                 <div class="mt-3">
-        <span class="badge bg-success me-2">âœ… AI-Verified Talent</span>
-        <span class="badge bg-success me-2">ðŸ”’ Escrow Protected</span>
+        <span class="badge bg-success me-2">✅ AI-Verified Talent</span>
+        <span class="badge bg-success me-2">🔒 Escrow Protected</span>
         <span class="badge bg-success me-2"> GDPR/CCPA Compliant</span>
-        <span class="badge bg-success">âš¡ 48-Hour Placement</span>
+        <span class="badge bg-success">⚡ 48-Hour Placement</span>
     </div>
 </div>
                 <div class="col-lg-2 col-md-6 mb-4">
@@ -809,9 +809,9 @@ body.logged-in #topAuthIn {
         </div>
 <div class="text-center mt-3">
     <small class="text-muted">
-        <span class="me-3">ðŸ”’ GDPR Compliant</span>
-        <span class="me-3">ðŸ”’ CCPA Ready</span>
-        <span>ðŸ”’ SSL Encrypted</span>
+        <span class="me-3">🔒 GDPR Compliant</span>
+        <span class="me-3">🔒 CCPA Ready</span>
+        <span>🔒 SSL Encrypted</span>
     </small>
 </div>
     </footer>
@@ -856,7 +856,7 @@ function socialLogin(provider) {
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-md-8">
-                    <p class="mb-0 small">ðŸª We use cookies. By continuing, you agree to our <a href="/privacy" class="text-primary">Privacy Policy</a> and <a href="/terms" class="text-primary">Terms</a>.</p>
+                    <p class="mb-0 small">🍪 We use cookies. By continuing, you agree to our <a href="/privacy" class="text-primary">Privacy Policy</a> and <a href="/terms" class="text-primary">Terms</a>.</p>
                 </div>
                 <div class="col-md-4 text-end">
                     <button class="btn btn-primary btn-sm me-2" onclick="acceptCookies()">Accept</button>
@@ -1158,7 +1158,7 @@ async function loadNavCredits() {
         if (data.status === 'success') {
             const creditDisplay = document.getElementById('nav-credits-display');
             if (creditDisplay) {
-                creditDisplay.textContent = data.credits_remaining + ' âš¡';
+                creditDisplay.textContent = data.credits_remaining + ' ⚡';
             }
         }
     } catch (error) {
@@ -1226,7 +1226,7 @@ window.addEventListener('charvak:401', function(e) {
 });
 </script>
 
-<!-- top-auth-moved-flag: Session 100 fix â€” #topAuthIn moved out of .global-bar fixed stacking context -->
+<!-- top-auth-moved-flag: Session 100 fix — #topAuthIn moved out of .global-bar fixed stacking context -->
 <div id="topAuthInWrapper" style="position: fixed; top: 8px; right: 20px; z-index: 10500;">
 <div class="dropdown d-none" id="topAuthIn">
                         <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" id="userMenuButton" aria-label="User account menu">
@@ -1236,7 +1236,7 @@ window.addEventListener('charvak:401', function(e) {
                             <div id="loggedInMenu" style="display:none;">
                                 <h3 class="text-white h6">My Account</h3>
                                 <p class="text-white-50 small mb-2" id="loggedInEmail"></p>
-                                <a href="/passport/me" class="btn btn-outline-warning btn-sm w-100 mb-2" style="border-color:#ffc107;color:#ffc107;font-weight:600;">ðŸ›ï¸ My Passport</a>
+                                <a href="/passport/me" class="btn btn-outline-warning btn-sm w-100 mb-2" style="border-color:#ffc107;color:#ffc107;font-weight:600;">🏛️ My Passport</a>
                                 <a href="/credit-dashboard" class="btn btn-outline-success btn-sm w-100 mb-2" data-i18n="nav.dashboard">Dashboard</a>
                                 <a href="/profile" class="btn btn-outline-info btn-sm w-100 mb-2">My Profile</a>
                                 <a href="/my-applications" class="btn btn-outline-info btn-sm w-100 mb-2">My Applications</a>
@@ -1246,7 +1246,7 @@ window.addEventListener('charvak:401', function(e) {
                                 <a href="/exam-prep" class="btn btn-outline-primary btn-sm w-100 mb-2" data-i18n="nav.exam_prep_short">Exam Prep</a>
                                 <a href="/ai-internship" class="btn btn-outline-info btn-sm w-100 mb-2" data-i18n="nav.ai_internship_short">AI Internship</a>
                                 <a href="/payments" class="btn btn-outline-info btn-sm w-100 mb-2">Payments</a>
-                                <a href="/referral-dashboard" class="btn btn-outline-warning btn-sm w-100 mb-2">ðŸŽ Refer &amp; Earn</a>
+                                <a href="/referral-dashboard" class="btn btn-outline-warning btn-sm w-100 mb-2">🎁 Refer &amp; Earn</a>
                                 <button class="btn btn-danger btn-sm w-100" onclick="logoutUser()">Logout</button>
                             </div>
                         </div>
@@ -1266,9 +1266,9 @@ window.addEventListener('charvak:401', function(e) {
 (function() {
     console.log('[top-auth-v4] loaded');
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-    // PART A: DROPDOWN TOGGLE â€” use Bootstrap's .show class on parent
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
+    // PART A: DROPDOWN TOGGLE — use Bootstrap's .show class on parent
+    // ═══════════════════════════════════════════════════════════════
     function bindDropdown() {
         var topIn = document.getElementById('topAuthIn');
         if (!topIn) { setTimeout(bindDropdown, 100); return; }
@@ -1282,14 +1282,14 @@ window.addEventListener('charvak:401', function(e) {
         toggle.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            // Toggle the .show class on the parent â€” THIS is what Bootstrap CSS watches
+            // Toggle the .show class on the parent — THIS is what Bootstrap CSS watches
             var wasShown = topIn.classList.contains('show');
             if (wasShown) {
                 topIn.classList.remove('show');
             } else {
                 topIn.classList.add('show');
             }
-            console.log('[top-auth-v4] toggled, wasShown =', wasShown, 'â†’ now =', !wasShown);
+            console.log('[top-auth-v4] toggled, wasShown =', wasShown, '→ now =', !wasShown);
         });
 
         // Close on outside click
@@ -1317,9 +1317,9 @@ window.addEventListener('charvak:401', function(e) {
         console.log('[top-auth-v4] dropdown bound');
     }
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-    // PART B: LOGIN STATE â€” hide #topAuthOut when logged in
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
+    // PART B: LOGIN STATE — hide #topAuthOut when logged in
+    // ═══════════════════════════════════════════════════════════════
     function fixLoginState() {
         var token = localStorage.getItem('auth_token') || localStorage.getItem('charvak_token');
         var email = localStorage.getItem('userEmail');
@@ -1328,7 +1328,7 @@ window.addEventListener('charvak:401', function(e) {
         var topOut = document.getElementById('topAuthOut');
         var topIn = document.getElementById('topAuthIn');
 
-        // Toggle body class â€” this drives the CSS rule (body.logged-in)
+        // Toggle body class — this drives the CSS rule (body.logged-in)
         if (isLoggedIn) {
             document.body.classList.add('logged-in');
             document.body.classList.remove('logged-out');
@@ -1363,10 +1363,10 @@ window.addEventListener('charvak:401', function(e) {
         }
     }
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
     // PART B2: HIDE stray "See Demo" / "Sign In" / "Get Started"
     // These may be OUTSIDE #topAuthOut in some template versions
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
     function hideStrayAuthLinks() {
         var token = localStorage.getItem('auth_token') || localStorage.getItem('charvak_token');
         var email = localStorage.getItem('userEmail');
@@ -1383,9 +1383,9 @@ window.addEventListener('charvak:401', function(e) {
         });
     }
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
     // PART C: RUN EVERYTHING ON MULTIPLE CHECKPOINTS
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ═══════════════════════════════════════════════════════════════
     function runAll() {
         bindDropdown();
         fixLoginState();
@@ -1397,7 +1397,7 @@ window.addEventListener('charvak:401', function(e) {
     } else {
         runAll();
     }
-    // Multiple retries â€” login state may be set by checkLoginState() at various times
+    // Multiple retries — login state may be set by checkLoginState() at various times
     setTimeout(runAll, 100);
     setTimeout(runAll, 500);
     setTimeout(runAll, 1500);
@@ -1405,7 +1405,7 @@ window.addEventListener('charvak:401', function(e) {
 
     // Also re-run when main.js fires ready (that's when checkLoginState runs)
     window.addEventListener('charvak:mainready', function() {
-        console.log('[top-auth-v4] mainready event â€” re-running');
+        console.log('[top-auth-v4] mainready event — re-running');
         setTimeout(runAll, 50);
         setTimeout(runAll, 500);
     });
