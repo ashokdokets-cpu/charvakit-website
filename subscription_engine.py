@@ -32,7 +32,49 @@ def _init_razorpay():
 
 class SubscriptionEngine:
     def get_pro_status(self, student_id: str) -> Dict:
-        """Check if student currently has active Pro subscription."""
+        """Check if student currently has active Pro subscription.
+
+        Session 140: College Pilot students automatically get Pro features.
+        Order of precedence:
+          1. College Pilot subscription (bundled Pro features)
+          2. Individual Pro subscription (self-paid)
+          3. Free tier
+        """
+        # Session 140: Check college Pilot subscription FIRST
+        try:
+            from college_subscription_engine import college_subscription_engine
+            _conn_cp = db.get_connection()
+            _cur_cp = _conn_cp.cursor()
+            try:
+                _cur_cp.execute(
+                    "SELECT college_slug FROM charvak_students WHERE student_id = %s",
+                    (student_id,)
+                )
+                _row_cp = _cur_cp.fetchone()
+            finally:
+                _cur_cp.close()
+                _conn_cp.close()
+            if _row_cp and _row_cp[0]:
+                _college_slug = _row_cp[0]
+                _college_sub = college_subscription_engine.get_active_subscription(_college_slug)
+                if _college_sub.get("has_subscription"):
+                    return {
+                        "is_pro": True,
+                        "source": "college_pilot",
+                        "college_slug": _college_slug,
+                        "subscription_id": None,
+                        "plan": "college_pilot",
+                        "started_at": _college_sub.get("started_at"),
+                        "expires_at": _college_sub.get("expires_at"),
+                        "auto_renew": False,
+                    }
+        except Exception as _e:
+            try:
+                logger.warning(f"College Pilot check failed for {student_id}: {_e}")
+            except Exception:
+                pass
+
+        # Fall through to individual Pro subscription check (existing logic)
         conn = db.get_connection()
         cur = conn.cursor()
         try:
