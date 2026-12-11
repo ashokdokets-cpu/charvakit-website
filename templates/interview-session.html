@@ -56,6 +56,11 @@
                         <textarea class="form-control" id="chatAnswer" rows="5"
                                   placeholder="Type your answer. Be specific, use examples."></textarea>
                         <button class="btn btn-success btn-lg w-100 mt-3" id="chatSubmitBtn" onclick="submitTurn()">
+
+                        <button class="btn btn-outline-primary btn-lg w-100 mt-2" id="voiceBtnChat" onclick="toggleRecording('chat')" type="button">
+                            🎤 Record Answer (Voice)
+                        </button>
+                        <div id="voiceStatusChat" class="text-center small text-muted mt-2" style="display:none;"></div>
                             Submit Answer & Get Next Question
                         </button>
                     </div>
@@ -84,6 +89,11 @@
                         </small>
 
                         <button class="btn btn-success btn-lg w-100 mt-3" id="submitBtn" onclick="submitAnswer()">
+
+                        <button class="btn btn-outline-primary btn-lg w-100 mt-2" id="voiceBtnSingle" onclick="toggleRecording('single')" type="button">
+                            🎤 Record Answer (Voice)
+                        </button>
+                        <div id="voiceStatusSingle" class="text-center small text-muted mt-2" style="display:none;"></div>
                             Submit Answer & Get AI Feedback
                         </button>
                     </div>
@@ -359,5 +369,79 @@ async function endConversation() {
 }
 
 loadSession();
+
+<!-- SESSION 146: Voice recording -->
+<script>
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingMode = null;
+
+function toggleRecording(mode) {
+    recordingMode = mode;
+    const btnId = mode === "chat" ? "voiceBtnChat" : "voiceBtnSingle";
+    const statusId = mode === "chat" ? "voiceStatusChat" : "voiceStatusSingle";
+    const btn = document.getElementById(btnId);
+    const status = document.getElementById(statusId);
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: "audio/webm" });
+            uploadVoice(blob, mode);
+            stream.getTracks().forEach(t => t.stop());
+            btn.textContent = "🎤 Record Answer (Voice)";
+            btn.classList.remove("btn-danger");
+            btn.classList.add("btn-outline-primary");
+        };
+        mediaRecorder.start();
+        btn.textContent = "⏹ Stop Recording";
+        btn.classList.remove("btn-outline-primary");
+        btn.classList.add("btn-danger");
+        status.style.display = "block";
+        status.textContent = "Recording... click Stop when done";
+    }).catch(err => {
+        alert("Microphone access denied. Please allow mic access.");
+    });
+}
+
+function uploadVoice(blob, mode) {
+    const statusId = mode === "chat" ? "voiceStatusChat" : "voiceStatusSingle";
+    const textareaId = mode === "chat" ? "chatAnswer" : "userAnswer";
+    const status = document.getElementById(statusId);
+    const sessionId = (typeof currentSessionId !== "undefined" && currentSessionId) ? currentSessionId : (window.location.pathname.split("/").pop() || "");
+    const question = (typeof currentQuestion !== "undefined" && currentQuestion) ? currentQuestion : "";
+
+    status.textContent = "Transcribing...";
+    const formData = new FormData();
+    formData.append("audio", blob, "answer.webm");
+    formData.append("session_id", sessionId);
+    formData.append("question", question);
+
+    fetch("/api/interview-prep/voice-answer", {
+        method: "POST",
+        credentials: "include",
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.transcript) {
+            document.getElementById(textareaId).value = data.transcript;
+            status.textContent = "✅ Transcribed: " + data.transcript.substring(0, 80) + "...";
+        } else {
+            status.textContent = "❌ Transcription failed. Please type your answer.";
+        }
+    })
+    .catch(err => {
+        status.textContent = "❌ Error: " + err.message;
+    });
+}
+</script>
 </script>
 {% endblock %}

@@ -8815,6 +8815,79 @@ async def get_prep_session(session_id: str):
 
 
 # Session 65a: Conversational interview mode
+
+
+# ============================================================
+# SESSION 146: Voice Mock Interview (Whisper transcription)
+# ============================================================
+@app.post("/api/interview-prep/voice-answer")
+async def api_interview_prep_voice_answer(request: Request):
+    """Accept audio, transcribe with Whisper, feed to interview engine."""
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    import os
+    import tempfile
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return JSONResponse({"status": "error", "message": "Auth required"}, status_code=401)
+
+    try:
+        form = await request.form()
+        audio_file = form.get("audio")
+        session_id = form.get("session_id", "")
+        question = form.get("question", "")
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": f"Form parse failed: {e}"}, status_code=400)
+
+    if not audio_file:
+        return JSONResponse({"status": "error", "message": "No audio file"}, status_code=400)
+
+    try:
+        audio_bytes = await audio_file.read()
+        with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as tmp:
+            tmp.write(audio_bytes)
+            tmp_path = tmp.name
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": f"Audio save failed: {e}"}, status_code=500)
+
+    transcript = ""
+    try:
+        from openai import OpenAI
+        client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+        with open(tmp_path, "rb") as f:
+            transcription = client.audio.transcriptions.create(
+                model="whisper-1",
+                file=f,
+                language="en"
+            )
+        transcript = transcription.text
+    except Exception as e:
+        try:
+            os.unlink(tmp_path)
+        except Exception:
+            pass
+        return JSONResponse({"status": "error", "message": f"Transcription failed: {e}"}, status_code=500)
+
+    try:
+        os.unlink(tmp_path)
+    except Exception:
+        pass
+
+    try:
+        from interview_prep_engine import interview_prep_engine
+        result = interview_prep_engine.submit_turn({
+            "session_id": session_id,
+            "question": question,
+            "answer": transcript,
+            "email": student.get("email", ""),
+        })
+        result["transcript"] = transcript
+        return result
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": f"Scoring failed: {e}", "transcript": transcript}, status_code=500)
+
+
 @app.post("/api/interview-prep/start-conversational")
 async def interview_start_conversational(request: Request):
     """Start a chat-style interview. First question returned, credits deducted after AI success."""
@@ -23795,6 +23868,115 @@ async def college_admin_upgrade_page(request: Request):
 # ============================================================
 # SESSION 145: NAAC Evidence Pack Download
 # ============================================================
+
+
+# ============================================================
+# SESSION 148: Placement Drive Manager
+# ============================================================
+@app.get("/college/admin/drives", response_class=HTMLResponse)
+async def college_admin_drives(request: Request):
+    """Manage placement drives for the college."""
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    from database import db
+    import json
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return RedirectResponse("/college/login", 302)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin.get("college_slug") != college.get("slug"):
+        return RedirectResponse("/college/login", 302)
+
+    drives = []
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT drive_id, company, data, started_at
+            FROM charvak_advanced_mock_drives
+            WHERE email = %s
+            ORDER BY started_at DESC LIMIT 50
+        """, (college.get("slug") + ":drive:",))
+        for r in cur.fetchall():
+            meta = r[2] or {}
+            if isinstance(meta, str):
+                try:
+                    meta = json.loads(meta)
+                except Exception:
+                    meta = {}
+            drives.append({
+                "drive_id": r[0],
+                "company": r[1],
+                "date": meta.get("date", ""),
+                "eligibility": meta.get("eligibility", ""),
+                "students_applied": meta.get("students_applied", 0),
+                "shortlisted": meta.get("shortlisted", 0),
+                "offered": meta.get("offered", 0),
+                "status": meta.get("status", "planning"),
+            })
+    finally:
+        cur.close()
+        conn.close()
+
+    return templates.TemplateResponse("college-drives.html", {
+        "request": request,
+        "college": college,
+        "admin": admin,
+        "drives": drives,
+    })
+
+
+@app.post("/api/college/drives/create")
+async def api_college_drive_create(request: Request):
+    """Create a new placement drive."""
+    from fastapi.responses import JSONResponse
+    import auth_utils
+    from database import db
+    import json
+    import uuid
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return JSONResponse({"status": "error", "message": "no_college"}, status_code=400)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin.get("college_slug") != college.get("slug"):
+        return JSONResponse({"status": "error", "message": "not_admin"}, status_code=401)
+
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "invalid_json"}, status_code=400)
+
+    drive_id = "DRIVE-" + uuid.uuid4().hex[:12].upper()
+    meta = {
+        "date": data.get("date", ""),
+        "eligibility": data.get("eligibility", ""),
+        "students_applied": 0,
+        "shortlisted": 0,
+        "offered": 0,
+        "status": "planning",
+    }
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO charvak_advanced_mock_drives (drive_id, email, company, data, started_at)
+            VALUES (%s, %s, %s, %s, NOW())
+        """, (drive_id, college.get("slug") + ":drive:", data.get("company", "Unknown"), json.dumps(meta)))
+        conn.commit()
+        return {"status": "success", "drive_id": drive_id}
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+
 @app.get("/college/admin/export/naac")
 async def college_admin_export_naac(request: Request):
     """Download NAAC/NBA evidence pack as CSV."""

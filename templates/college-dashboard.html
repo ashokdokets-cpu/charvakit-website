@@ -183,6 +183,7 @@
               <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Assessments</th>
               <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Avg. Score</th>
               <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Certificates</th>
+              <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Readiness</th>
               <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Status</th>
             </tr>
           </thead>
@@ -199,6 +200,24 @@
                 {% endif %}
               </td>
               <td class="px-4 py-3 small">{{ s.certificate_count }}</td>
+              {% set _a = s.assessment_count or 0 %}
+              {% set _c = s.certificate_count or 0 %}
+              {% set _cod = (s.coding_solved if s.coding_solved else 0) %}
+              {% set _app = (s.application_count if s.application_count else 0) %}
+              {% set _sa = ([_a / 10 * 100, 100] | min) | int %}
+              {% set _sc = ([_c / 3 * 100, 100] | min) | int %}
+              {% set _scod = ([_cod / 100 * 100, 100] | min) | int %}
+              {% set _sapp = ([_app / 20 * 100, 100] | min) | int %}
+              {% set _readiness = (_sa * 0.2 + _sc * 0.3 + _scod * 0.3 + _sapp * 0.2) | int %}
+              <td class="px-4 py-3 small">
+                {% if _readiness >= 75 %}
+                <span class="badge bg-success">{{ _readiness }} Ready</span>
+                {% elif _readiness >= 50 %}
+                <span class="badge bg-warning text-dark">{{ _readiness }} Getting There</span>
+                {% else %}
+                <span class="badge bg-danger">{{ _readiness }} Needs Prep</span>
+                {% endif %}
+              </td>
               <td class="px-4 py-3 small">
                 {% if s.assessment_count > 0 %}
                 <span class="badge bg-success">Active</span>
