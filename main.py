@@ -23772,6 +23772,8 @@ async def college_admin_upgrade_page(request: Request):
     subscription = college_subscription_engine.get_active_subscription(college["slug"])
     seat_usage = college_subscription_engine.get_seat_usage(college["slug"])
 
+    from pricing_config import COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR, COLLEGE_MIN_SEATS_MONTHLY
+    
     return templates.TemplateResponse("college-upgrade.html", {
         "request": request,
         "college": college,
@@ -23779,10 +23781,91 @@ async def college_admin_upgrade_page(request: Request):
         "subscription": subscription,
         "seat_usage": seat_usage,
         "price_per_student_rupees": PRICE_PER_STUDENT_PAISE // 100,
+        "college_price": PRICE_PER_STUDENT_PAISE // 100,
+        "college_price_monthly": COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR,
+        "college_min_seats_monthly": COLLEGE_MIN_SEATS_MONTHLY,
         "min_seats": MIN_SEATS,
         "max_seats": MAX_SEATS,
         "semester_months": SEMESTER_MONTHS,
     })
+
+
+
+
+# ============================================================
+# SESSION 145: NAAC Evidence Pack Download
+# ============================================================
+@app.get("/college/admin/export/naac")
+async def college_admin_export_naac(request: Request):
+    """Download NAAC/NBA evidence pack as CSV."""
+    from fastapi.responses import Response
+    import auth_utils
+    from database import db
+    import csv
+    import io
+    from datetime import datetime
+
+    college = getattr(request.state, "college", None)
+    if not college:
+        return Response("No college context", status_code=400)
+
+    admin = auth_utils.get_admin_from_session(request)
+    if not admin or admin.get("college_slug") != college.get("slug"):
+        return Response("Unauthorized", status_code=401)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    try:
+        writer.writerow(["NAAC/NBA Evidence Pack"])
+        writer.writerow(["College", college.get("name", "")])
+        writer.writerow(["Generated", datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
+        writer.writerow([])
+
+        writer.writerow(["SECTION 1: STUDENT ENROLLMENT"])
+        writer.writerow(["Student ID", "Name", "Email", "Enrollment Year", "Status"])
+        cur.execute("SELECT student_id, name, email, enrollment_year, status FROM charvak_students WHERE college_slug = %s ORDER BY name", (college.get("slug"),))
+        for r in cur.fetchall():
+            writer.writerow([r[0], r[1], r[2], r[3] or "", r[4] or "active"])
+        writer.writerow([])
+
+        writer.writerow(["SECTION 2: ASSESSMENT OUTCOMES"])
+        writer.writerow(["Email", "Type", "Name", "Score", "Percentage", "Passed", "Completed"])
+        cur.execute("SELECT ar.email, ar.assessment_type, ar.assessment_name, ar.score, ar.percentage, ar.passed, ar.completed_at FROM charvak_assessment_results ar JOIN charvak_students s ON LOWER(s.email) = LOWER(ar.email) WHERE s.college_slug = %s ORDER BY ar.completed_at DESC", (college.get("slug"),))
+        for r in cur.fetchall():
+            writer.writerow([r[0], r[1], r[2], r[3], r[4], r[5], r[6].strftime("%Y-%m-%d") if r[6] else ""])
+        writer.writerow([])
+
+        writer.writerow(["SECTION 3: VERIFIED CERTIFICATIONS"])
+        writer.writerow(["Email", "Cert ID", "Role", "Score", "Badge", "Passed", "Issued"])
+        cur.execute("SELECT c.email, c.cert_id, c.role, c.score, c.badge_tier, c.passed, c.issued_at FROM charvak_career_certifications c JOIN charvak_students s ON s.student_id = c.student_id WHERE s.college_slug = %s ORDER BY c.issued_at DESC", (college.get("slug"),))
+        for r in cur.fetchall():
+            writer.writerow([r[0], r[1], r[2], r[3], r[4] or "", r[5], r[6].strftime("%Y-%m-%d") if r[6] else ""])
+        writer.writerow([])
+
+        writer.writerow(["SECTION 4: PLACEMENT SUMMARY"])
+        writer.writerow(["Metric", "Value"])
+        cur.execute("SELECT COUNT(*) FROM charvak_students WHERE college_slug = %s", (college.get("slug"),))
+        writer.writerow(["Total Students", cur.fetchone()[0]])
+        cur.execute("SELECT COUNT(*) FROM charvak_assessment_results ar JOIN charvak_students s ON LOWER(s.email) = LOWER(ar.email) WHERE s.college_slug = %s", (college.get("slug"),))
+        writer.writerow(["Total Assessments", cur.fetchone()[0]])
+        cur.execute("SELECT COUNT(*) FROM charvak_career_certifications c JOIN charvak_students s ON s.student_id = c.student_id WHERE s.college_slug = %s", (college.get("slug"),))
+        writer.writerow(["Total Certificates", cur.fetchone()[0]])
+
+        csv_content = output.getvalue()
+        slug = college.get("slug", "college")
+        filename = "NAAC_Evidence_" + slug + "_" + datetime.now().strftime("%Y%m%d") + ".csv"
+
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=" + filename}
+        )
+    finally:
+        cur.close()
+        conn.close()
 
 
 @app.post("/api/college/subscription/create-order")

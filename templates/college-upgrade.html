@@ -68,6 +68,30 @@
   </div>
 
   <!-- Pricing Hero -->
+  <!-- SESSION 145: Monthly vs Semester pricing toggle -->
+  <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #1e40af !important;">
+    <div class="card-body p-3">
+      <div class="row g-2 text-center">
+        <div class="col-md-6">
+          <a href="/college/admin/upgrade?plan=semester" class="d-block p-3 text-decoration-none rounded" id="planSemester" style="border: 2px solid {% if request.query_params.get('plan') != 'monthly' %}#1e40af{% else %}#e5e7eb{% endif %}; background: {% if request.query_params.get('plan') != 'monthly' %}#eff6ff{% else %}#fff{% endif %};">
+            <div style="font-weight: 700; color: #1e40af; font-size: 0.95rem;">SEMESTER (Best Value)</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #1e40af;">Rs {{ college_price or 499 }}</div>
+            <div style="font-size: 0.8rem; color: #6b7280;">per student / semester</div>
+            <div style="font-size: 0.75rem; color: #059669; font-weight: 600; margin-top: 4px;">Save 45% vs monthly</div>
+          </a>
+        </div>
+        <div class="col-md-6">
+          <a href="/college/admin/upgrade?plan=monthly" class="d-block p-3 text-decoration-none rounded" id="planMonthly" style="border: 2px solid {% if request.query_params.get('plan') == 'monthly' %}#f59e0b{% else %}#e5e7eb{% endif %}; background: {% if request.query_params.get('plan') == 'monthly' %}#fffbeb{% else %}#fff{% endif %};">
+            <div style="font-weight: 700; color: #d97706; font-size: 0.95rem;">MONTHLY PILOT</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #d97706;">Rs {{ college_price_monthly or 150 }}</div>
+            <div style="font-size: 0.8rem; color: #6b7280;">per student / month</div>
+            <div style="font-size: 0.75rem; color: #059669; font-weight: 600; margin-top: 4px;">Cancel anytime</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="card border-0 shadow-sm mb-4" style="background:{{ college.primary_color }};color:white;">
     <div class="card-body p-5 text-center">
       <h2 class="h4 mb-2" style="opacity:0.9;">Charvak Pilot Plan</h2>

@@ -11,6 +11,9 @@ Any pricing change should be made ONLY in this file.
 # COLLEGE PILOT
 # ============================================================
 COLLEGE_PRICE_PER_STUDENT_PER_SEMESTER_INR = 499
+COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR = 150   # Session 145: Monthly pilot option
+COLLEGE_MIN_SEATS_MONTHLY = 25                   # Minimum for monthly plan
+COLLEGE_MONTHLY_PILOT_MIN_MONTHS = 1             # Try for 1 month, cancel anytime
 COLLEGE_MIN_SEATS = 25
 COLLEGE_PILOT_FREE_TRIAL_WEEKS = 4
 COLLEGE_PILOT_FREE_TRIAL_STUDENT_CAP = 50
@@ -128,6 +131,19 @@ FEATURE_MATRIX = {
 # PLAN METADATA (for templates)
 # ============================================================
 PLANS = {
+    "monthly": {
+        "id": "monthly",
+        "name": "Monthly Pilot",
+        "price_inr": COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR,
+        "price_display": "Rs " + str(COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR),
+        "period": "per student / month",
+        "audience": "colleges",
+        "cta_text": "Start 1-Month Pilot",
+        "cta_url": "/college/admin/upgrade?plan=monthly",
+        "highlight": False,
+        "min_seats": COLLEGE_MIN_SEATS_MONTHLY,
+        "min_months": COLLEGE_MONTHLY_PILOT_MIN_MONTHS,
+    },
     "free": {
         "id": "free",
         "name": "Free",
@@ -256,6 +272,8 @@ def template_context():
         "feature_matrix": FEATURE_MATRIX,
         "pitch": PITCH,
         "college_price": COLLEGE_PRICE_PER_STUDENT_PER_SEMESTER_INR,
+        "college_price_monthly": COLLEGE_PRICE_PER_STUDENT_PER_MONTH_INR,
+        "college_min_seats_monthly": COLLEGE_MIN_SEATS_MONTHLY,
         "student_price": STUDENT_PRO_MONTHLY_INR,
         "college_min_seats": COLLEGE_MIN_SEATS,
         "pilot_weeks": COLLEGE_PILOT_FREE_TRIAL_WEEKS,
