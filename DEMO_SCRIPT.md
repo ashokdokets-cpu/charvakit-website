@@ -81,3 +81,54 @@
 - 5 demo students seeded in ACCET
 - 238 coding problems, 1,800+ India jobs, 5 mock certificates
 - AI Tutor uses OpenAI (live responses, 3-8 sec latency)
+
+---
+
+## NEW (Sessions 146-148) - Add to Pitch
+
+### Voice Mock Interview (Screen 4 addition)
+> "Watch this - I'll click Record and answer the interview question with my voice. **Whisper transcribes it in real-time, then AI scores my answer.** No typing needed. Students practice speaking, not just reading."
+
+### Readiness Score (Dashboard addition)
+> "Look at the student table - every student has a **readiness score from 0-100**. Green means ready for placement. Red means needs more prep. Your TPO sees exactly who to focus on."
+
+### Drive Manager (New screen)
+> "Here's where I create a placement drive. Company: TCS. Date: next Monday. Eligibility: CSE 2026. **One form. 30 seconds.** Now every student who meets eligibility gets added automatically."
+
+### Updated Screen Flow (with new features)
+1. `/for-colleges` - Hero + ROI (15 sec)
+2. `/college/admin/dashboard` - **Now with readiness scores** (15 sec)
+3. `/coding-practice` - Live Judge0 execution (15 sec)
+4. `/job-hunter` - 1,826 India jobs (15 sec)
+5. `/interview-prep` - **Record voice answer** (20 sec)
+6. `/college/admin/drives` - **Create TCS drive** (15 sec)
+7. `/college/admin/upgrade` - ₹499 pricing (15 sec)
+8. `/for-colleges` - Book pilot (10 sec)
+
+**Total: ~2 minutes**
+
+---
+
+## Voice Interview Demo Instructions
+- Login as student: `ravi.kumar@acet-demo.edu.in`
+- Go to `/interview-prep`
+- Click "Start Mock Interview"
+- Click 🎤 "Record Answer"
+- Say: "In my final year project, I built a Python Flask API..."
+- Click Stop
+- Watch transcript appear + AI score
+- Key line: **"Students practice speaking - not just writing"**
+
+## Readiness Column Demo Instructions
+- Login as admin: `charvakit@gmail.com`
+- Go to `/college/admin/dashboard`
+- Scroll to "Enrolled Students" table
+- Point to **"Readiness"** column
+- Key line: **"Every student has a 0-100 score. Green = placement ready. Red = needs prep. Your TPO knows exactly who to focus on."**
+
+## Drive Manager Demo Instructions
+- Login as admin
+- Go to `/college/admin/drives`
+- Fill: Company = "TCS", Date = next week, Eligibility = "CSE 2026"
+- Click Create
+- Key line: **"Create a placement drive in 30 seconds. No Excel needed."**

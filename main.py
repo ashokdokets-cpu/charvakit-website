@@ -23058,17 +23058,38 @@ async def college_admin_dashboard(request: Request):
         cur.execute("SELECT COUNT(*) FROM charvak_students WHERE college_slug = %s", (college["slug"],))
         student_count = cur.fetchone()[0]
 
-        # SESSION 124.2: Fetch actual students with template-compatible field names
+        # SESSION 147: Enhanced query with coding_solved, applications, correct assessment count
         cur.execute("""
-            SELECT 
+            SELECT
                 s.student_id, s.name, s.email, s.enrollment_year, s.status,
-                COALESCE(COUNT(DISTINCT c.cert_id), 0) AS assessment_count,
-                COALESCE(AVG(c.score)::int, 0) AS avg_score,
-                COALESCE(COUNT(DISTINCT c.cert_id), 0) AS certificate_count
+                COALESCE(ar.assessment_count, 0) AS assessment_count,
+                COALESCE(cert.avg_score, 0) AS avg_score,
+                COALESCE(cert.certificate_count, 0) AS certificate_count,
+                COALESCE(cp.coding_solved, 0) AS coding_solved,
+                COALESCE(app.application_count, 0) AS application_count
             FROM charvak_students s
-            LEFT JOIN charvak_career_certifications c ON c.student_id = s.student_id
+            LEFT JOIN (
+                SELECT LOWER(email) as email, COUNT(*) as assessment_count
+                FROM charvak_assessment_results
+                GROUP BY LOWER(email)
+            ) ar ON ar.email = LOWER(s.email)
+            LEFT JOIN (
+                SELECT student_id,
+                       COALESCE(AVG(score)::int, 0) as avg_score,
+                       COUNT(*) as certificate_count
+                FROM charvak_career_certifications
+                GROUP BY student_id
+            ) cert ON cert.student_id = s.student_id
+            LEFT JOIN (
+                SELECT student_id, problems_solved as coding_solved
+                FROM charvak_coding_progress
+            ) cp ON cp.student_id = s.student_id
+            LEFT JOIN (
+                SELECT user_id, COUNT(*) as application_count
+                FROM charvak_applications
+                GROUP BY user_id
+            ) app ON app.user_id = s.student_id
             WHERE s.college_slug = %s
-            GROUP BY s.student_id, s.name, s.email, s.enrollment_year, s.status, s.created_at
             ORDER BY s.created_at DESC
             LIMIT 50
         """, (college["slug"],))
@@ -23083,6 +23104,8 @@ async def college_admin_dashboard(request: Request):
                 "assessment_count": r[5],
                 "avg_score": r[6],
                 "certificate_count": r[7],
+                "coding_solved": r[8] or 0,
+                "application_count": r[9] or 0,
             }
             for r in students_rows
         ]
