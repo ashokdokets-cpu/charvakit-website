@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }} - Import Students{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 720px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }};">Import Students</h1>
+            <p class="text-muted mb-0">{{ student_gate.used }} / {{ student_gate.limit }} students used</p>
+        </div>
+        <a href="/coaching/admin/dashboard" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+
+    {% if request.query_params.get('imported') %}
+    <div class="alert alert-success">
+        <strong>&#9989; Import complete:</strong> {{ request.query_params.get('imported') }} students imported,
+        {{ request.query_params.get('skipped', 0) }} skipped.
+        {% if request.query_params.get('gate_blocked') %}
+        <br><strong class="text-warning">&#9888; Gate blocked:</strong> Reached plan limit mid-import. Upgrade for more.
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if request.query_params.get('error') == 'missing_fields' %}
+    <div class="alert alert-danger">File and batch are required</div>
+    {% endif %}
+
+    {% if not student_gate.allowed %}
+    <div class="alert alert-warning">
+        <strong>&#9888; Limit Reached</strong> - You've hit your plan's student limit ({{ student_gate.used }}/{{ student_gate.limit }}).
+        <a href="/coaching/admin/upgrade" class="btn btn-sm btn-warning ms-2">Upgrade Now &rarr;</a>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <form method="post" action="/coaching/admin/students/import" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Batch *</label>
+                    <select name="batch_id" class="form-select form-select-lg" required>
+                        <option value="">-- Select batch --</option>
+                        {% for b in batches %}
+                        <option value="{{ b.batch_id }}">{{ b.name }} ({{ b.exam_type or 'General' }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">CSV File *</label>
+                    <input type="file" name="file" class="form-control form-control-lg" accept=".csv" required>
+                    <div class="form-text">CSV must have 'email' and 'name' columns. Max {{ student_gate.remaining }} students can be imported.</div>
+                </div>
+                <div class="alert alert-info small mb-3">
+                    <strong>CSV Format:</strong><br>
+                    <code>name,email</code><br>
+                    <code>Ravi Kumar,ravi@example.com</code><br>
+                    <code>Priya Sharma,priya@example.com</code>
+                </div>
+                <button type="submit" class="btn btn-lg w-100 fw-bold" 
+                        style="background: {{ center.primary_color }}; color: white;"
+                        {% if not student_gate.allowed %}disabled{% endif %}>
+                    Import Students ({{ student_gate.remaining }} remaining)
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

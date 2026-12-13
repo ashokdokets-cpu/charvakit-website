@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }} - New Batch{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 640px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }};">Create New Batch</h1>
+            <p class="text-muted mb-0">{{ center.name }} &middot; {{ batch_gate.used }} / {{ batch_gate.limit }} batches used</p>
+        </div>
+        <a href="/coaching/admin/dashboard" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+
+    {% if request.query_params.get('error') == 'name_required' %}
+    <div class="alert alert-danger">Batch name is required</div>
+    {% elif request.query_params.get('error') == 'db_error' %}
+    <div class="alert alert-danger">Database error. Please try again.</div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <form method="post" action="/coaching/admin/batches/create">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Batch Name *</label>
+                    <input type="text" name="name" class="form-control form-control-lg" 
+                           placeholder="e.g., SSC CGL 2026 Morning" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Exam Type</label>
+                    <select name="exam_type" class="form-select form-select-lg">
+                        <option value="">-- Select Exam --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam }}">{{ exam|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">Only exams subscribed to your plan are shown</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Description</label>
+                    <textarea name="description" class="form-control" rows="2" 
+                              placeholder="Optional notes about this batch"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Student Limit</label>
+                    <input type="number" name="student_limit" class="form-control" 
+                           value="50" min="1" max="{{ center.student_limit }}">
+                    <div class="form-text">Max students per batch (cannot exceed plan limit of {{ center.student_limit }})</div>
+                </div>
+                <button type="submit" class="btn btn-lg w-100 fw-bold" 
+                        style="background: {{ center.primary_color }}; color: white;">
+                    Create Batch
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

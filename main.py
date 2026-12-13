@@ -43,6 +43,7 @@ from coaching_gates import (
     get_coaching_exam_access,
     has_coaching_feature,
 )
+from coaching_batch_routes import register_routes as register_coaching_batch_routes
 from global_config import detect_user_region, get_pricing, LANGUAGES, CURRENCIES
 from ai_service import (
     generate_assessment_questions, voice_to_website, neural_wireframe_to_code,
@@ -476,6 +477,7 @@ async def coaching_portal_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+
 @app.get("/college/test", response_class=HTMLResponse)
 async def college_test_route(request: Request):
     """Day 2 test route - confirms college detection works."""
@@ -548,6 +550,14 @@ def require_coaching_admin(request: Request):
     if not admin:
         raise HTTPException(status_code=401, detail="Coaching admin required")
     return admin
+
+# SESSION 155: Register coaching batch/student routes
+# (must be after templates and get_coaching_admin_from_session are defined)
+register_coaching_batch_routes(
+    app, templates, get_coaching_admin_from_session,
+    can_add_batch, can_add_student, get_coaching_exam_access,
+)
+
 
 
 
