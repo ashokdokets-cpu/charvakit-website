@@ -18,39 +18,90 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4">
-            <form method="post" action="/coaching/admin/batches/create">
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Batch Name *</label>
-                    <input type="text" name="name" class="form-control form-control-lg" 
-                           placeholder="e.g., SSC CGL 2026 Morning" required autofocus>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Exam Type</label>
-                    <select name="exam_type" class="form-select form-select-lg">
-                        <option value="">-- Select Exam --</option>
-                        {% for exam in exams %}
-                        <option value="{{ exam }}">{{ exam|replace('_', ' ')|title }}</option>
-                        {% endfor %}
-                    </select>
-                    <div class="form-text">Only exams subscribed to your plan are shown</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Description</label>
-                    <textarea name="description" class="form-control" rows="2" 
-                              placeholder="Optional notes about this batch"></textarea>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Student Limit</label>
-                    <input type="number" name="student_limit" class="form-control" 
-                           value="50" min="1" max="{{ center.student_limit }}">
-                    <div class="form-text">Max students per batch (cannot exceed plan limit of {{ center.student_limit }})</div>
-                </div>
-                <button type="submit" class="btn btn-lg w-100 fw-bold" 
-                        style="background: {{ center.primary_color }}; color: white;">
-                    Create Batch
-                </button>
-            </form>
+            <!-- SESSION 155: No form — using JS fetch to bypass main.js interceptor -->
+            <div class="mb-3">
+                <label class="form-label fw-bold">Batch Name *</label>
+                <input type="text" id="batchName" class="form-control form-control-lg" 
+                       placeholder="e.g., SSC CGL 2026 Morning" autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Exam Type</label>
+                <select id="batchExamType" class="form-select form-select-lg">
+                    <option value="">-- Select Exam --</option>
+                    {% for exam in exams %}
+                    <option value="{{ exam }}">{{ exam|replace('_', ' ')|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Description</label>
+                <textarea id="batchDescription" class="form-control" rows="2" 
+                          placeholder="Optional notes"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Student Limit</label>
+                <input type="number" id="batchStudentLimit" class="form-control" 
+                       value="50" min="1" max="{{ center.student_limit }}">
+            </div>
+            <div id="batchStatus" class="mb-3" style="display:none;"></div>
+            <button type="button" id="batchSubmitBtn" class="btn btn-lg w-100 fw-bold" 
+                    style="background: {{ center.primary_color }}; color: white;"
+                    onclick="createBatch()">
+                Create Batch
+            </button>
         </div>
     </div>
 </div>
+
+<script>
+function createBatch() {
+    var name = document.getElementById('batchName').value.trim();
+    var examType = document.getElementById('batchExamType').value;
+    var description = document.getElementById('batchDescription').value.trim();
+    var studentLimit = document.getElementById('batchStudentLimit').value;
+    var btn = document.getElementById('batchSubmitBtn');
+    var status = document.getElementById('batchStatus');
+    
+    if (!name) {
+        status.style.display = 'block';
+        status.className = 'alert alert-danger mb-3';
+        status.textContent = 'Batch name is required';
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+    status.style.display = 'block';
+    status.className = 'alert alert-info mb-3';
+    status.textContent = 'Creating batch...';
+    
+    var formData = new FormData();
+    formData.append('name', name);
+    formData.append('exam_type', examType);
+    formData.append('description', description);
+    formData.append('student_limit', studentLimit);
+    
+    fetch('/coaching/admin/batches/create', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        redirect: 'manual'
+    }).then(function(r) {
+        console.log('[batch-create] Status:', r.status, 'type:', r.type);
+        if (r.status === 0 || r.status === 302 || r.type === 'opaqueredirect') {
+            window.location.href = '/coaching/admin/dashboard?batch_created=1';
+        } else if (r.ok) {
+            window.location.href = '/coaching/admin/dashboard?batch_created=1';
+        } else {
+            throw new Error('HTTP ' + r.status);
+        }
+    }).catch(function(err) {
+        console.error('[batch-create] Error:', err);
+        btn.disabled = false;
+        btn.textContent = 'Create Batch';
+        status.className = 'alert alert-danger mb-3';
+        status.textContent = 'Error: ' + err.message;
+    });
+}
+</script>
 {% endblock %}
