@@ -1427,6 +1427,20 @@ async def interview_dashboard_page(request: Request):
 
 @app.get("/interview-prep", response_class=HTMLResponse)
 async def interview_prep(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    college = getattr(request.state, "college", None)
+    student = auth_utils.get_student_from_session(request)
+    is_pro_ip = False
+    if student:
+        try:
+            from subscription_engine import subscription_engine
+            _ip_pro = subscription_engine.get_pro_status(student["student_id"])
+            is_pro_ip = _ip_pro.get("is_pro", False)
+        except Exception:
+            pass
+    if not is_pro_ip:
+        return RedirectResponse("/student/upgrade?feature=voice_interview", 302)
     return template_response("interview-prep.html", request, "Interview Prep - Charvak Career Engine")
 
 @app.get("/post-job", response_class=HTMLResponse)
@@ -19157,10 +19171,19 @@ async def ai_tutor_page(request: Request):
     student = auth_utils.get_student_from_session(request)
     if not student or student.get("college_slug") != college["slug"]:
         return RedirectResponse("/college/login", 302)
+    # SESSION 150: Pro/Pilot gate
+    is_pro_at = False
+    try:
+        from subscription_engine import subscription_engine
+        _at_pro = subscription_engine.get_pro_status(student["student_id"])
+        is_pro_at = _at_pro.get("is_pro", False)
+    except Exception:
+        pass
     return templates.TemplateResponse("ai-tutor.html", {
         "request": request,
         "college": college,
         "student": student,
+        "is_pro": is_pro_at,
     })
 
 
@@ -24421,6 +24444,19 @@ async def coding_practice_list(request: Request):
     college = getattr(request.state, "college", None)
     student = auth_utils.get_student_from_session(request)
 
+    # SESSION 150: Require auth for coding practice
+    if not student or (college and student.get("college_slug") != college.get("slug")):
+        return RedirectResponse("/college/login", 302)
+
+    # SESSION 150: Pro/Pilot gate
+    is_pro_cp = False
+    try:
+        from subscription_engine import subscription_engine
+        _cp_pro = subscription_engine.get_pro_status(student["student_id"])
+        is_pro_cp = _cp_pro.get("is_pro", False)
+    except Exception:
+        pass
+
     difficulty = request.query_params.get("difficulty", "")
     category = request.query_params.get("category", "")
     company = request.query_params.get("company", "")
@@ -24432,6 +24468,10 @@ async def coding_practice_list(request: Request):
         category=category or None,
         limit=500, offset=0,
     )
+
+    # SESSION 150: Free users see only 10 easy problems
+    if not is_pro_cp:
+        all_problems = [p for p in all_problems if p.get("difficulty") == "easy"][:10]
     if company:
         all_problems = [p for p in all_problems if company in (p.get("company_patterns") or [])]
 
@@ -24464,6 +24504,7 @@ async def coding_practice_list(request: Request):
     companies = sorted({c for p in all_problems for c in (p.get("company_patterns") or [])})
 
     return templates.TemplateResponse("coding-practice-list.html", {
+        "is_pro": is_pro_cp,
         "request": request,
         "college": college,
         "problems": problems,
