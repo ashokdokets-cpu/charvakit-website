@@ -19074,6 +19074,53 @@ async def ai_tutor_ask(request: Request):
     # Session 137.3: college students have unlimited tutor (bundled in pilot)
     is_college_student = user.get("role") == "college_student"
 
+    # SESSION 151: Free tier = 5 messages/day for AI tutor
+    if not is_college_student:
+        try:
+            from subscription_engine import subscription_engine
+            _at_pro = subscription_engine.get_pro_status(user.get("student_id", ""))
+            _is_pro_at = _at_pro.get("is_pro", False)
+            if not _is_pro_at:
+                from database import db as _at_db
+                _conn = _at_db.get_connection()
+                _cur = _conn.cursor()
+                _cur.execute("""
+                    SELECT message_count FROM charvak_ai_tutor_usage
+                    WHERE student_id = %s AND message_date = CURRENT_DATE
+                """, (user.get("student_id", ""),))
+                _row = _cur.fetchone()
+                _count = _row[0] if _row else 0
+                _cur.close()
+                _conn.close()
+                if _count >= 5:
+                    from fastapi.responses import JSONResponse
+                    return JSONResponse(
+                        status_code=429,
+                        content={
+                            "status": "error",
+                            "message": "Free tier limit: 5 AI messages per day. Upgrade to Pro for unlimited.",
+                            "upgrade_url": "/student/upgrade"
+                        }
+                    )
+                # Increment counter
+                _conn2 = _at_db.get_connection()
+                _cur2 = _conn2.cursor()
+                try:
+                    _cur2.execute("""
+                        INSERT INTO charvak_ai_tutor_usage (student_id, message_date, message_count)
+                        VALUES (%s, CURRENT_DATE, 1)
+                        ON CONFLICT (student_id, message_date)
+                        DO UPDATE SET message_count = charvak_ai_tutor_usage.message_count + 1
+                    """, (user.get("student_id", ""),))
+                    _conn2.commit()
+                except Exception:
+                    _conn2.rollback()
+                finally:
+                    _cur2.close()
+                    _conn2.close()
+        except Exception:
+            pass
+
     session_id = data.get("session_id")
     question = (data.get("question") or "").strip()
 

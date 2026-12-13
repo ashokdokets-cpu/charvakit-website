@@ -132,3 +132,64 @@
 - Fill: Company = "TCS", Date = next week, Eligibility = "CSE 2026"
 - Click Create
 - Key line: **"Create a placement drive in 30 seconds. No Excel needed."**
+
+
+---
+
+## SESSION 151 - Payment Gate Demo
+
+### Before You Start - Test Data Setup
+These subscriptions exist in production for demo:
+- Priya Sharma (priya.sharma@acet-demo.edu.in) - Individual Pro (₹199/mo)
+- ACCET (charvakit@gmail.com admin) - College Pilot (₹499/sem, 100 seats)
+- Ravi Kumar (ravi.kumar@acet-demo.edu.in) - Free tier (but gets Pro via ACCET Pilot)
+
+### Demo Flow for Gates (2 min extra)
+
+**Show Free vs Pro Difference:**
+1. Login as Priya (Pro): /coding-practice → 238 problems
+2. Login as Ravi (Free but on Pilot college): /coding-practice → 238 problems (via Pilot bundle)
+3. Login as a student at non-Pilot college: /coding-practice → only 10 problems
+
+**Show What TPO Gets:**
+1. Login as admin: /college/admin/dashboard → shows "PILOT PLAN ACTIVE"
+2. Click NAAC Evidence Pack → CSV downloads
+3. Click Drives → Drive Manager loads
+4. Click Analytics → Full analytics with charts
+
+**Show Free Tier Limits (if demoing to students):**
+1. Login as free student (non-Pilot): /coding-practice → 10 problems
+2. /ai-tutor → "5 messages per day" banner + limit
+3. /interview-prep → redirects to /student/upgrade
+4. /job-hunter → save 6 jobs → 6th redirects to upgrade
+
+### Key Talking Points
+
+**For TPOs:**
+> "Every rupee charged unlocks real features. Your ₹499/student/semester gives all 5 students unlimited coding, AI, interview prep, plus you get NAAC export, drive manager, and analytics. When students graduate, they can buy Pro individually for ₹199/month - that's our revenue."
+
+**For Students:**
+> "Free gets you 10 coding problems, 5 AI messages/day. ₹199/month unlocks everything: 238 problems, unlimited AI, voice interviews, unlimited job applications. One verified certificate (worth ₹500) pays for 2.5 months."
+
+**For Decision Makers:**
+> "Unlike competitors who charge per-feature, we bundle everything. Ztwin charges ₹250/month for mock interviews only. We charge ₹150/month for the whole platform. And students on your Pilot plan get it all bundled - no double charging."
+
+### Objection Handling with Gates
+
+**"Can we see the paid features before paying?"**
+> "Yes - 4-week free pilot gives 50 students full Pro access. See the features, test everything, then decide."
+
+**"What happens when Pilot expires?"**
+> "Students drop to free tier (10 problems, 5 AI msgs). But they can upgrade to ₹199/month individually. Colleges renew Pilot at ₹499 for the next semester - 45% cheaper than monthly."
+
+**"Can I upgrade from Monthly to Semester?"**
+> "Yes, switch anytime. Monthly is ₹150/student/month. Semester is ₹499/student once (works out to ₹83/month equivalent). Save 45% with semester."
+
+### Demo Safety Checklist
+- [ ] Login as admin → verify dashboard shows "PILOT PLAN ACTIVE"
+- [ ] Test one Pro student → verify 238 coding problems
+- [ ] Test one Free student → verify 10 problems + upgrade banner
+- [ ] NAAC CSV downloads
+- [ ] Drive Manager loads
+- [ ] Analytics renders
+- [ ] Have fallback screenshots of all gate states
