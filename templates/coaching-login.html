@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name if center else "Coaching Center" }} - Login{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 480px;">
+    <div class="text-center mb-4">
+        {% if center %}
+            <h1 class="h3 fw-bold" style="color: {{ center.primary_color or '#1e40af' }};">{{ center.name }}</h1>
+            <p class="text-muted">{{ center.tagline or "Coaching Center Portal" }}</p>
+        {% else %}
+            <h1 class="h3 fw-bold">Coaching Center Login</h1>
+            <p class="text-muted">Sign in to access your portal</p>
+        {% endif %}
+    </div>
+
+    {% if request.query_params.get('sent') %}
+    <div class="alert alert-success">&#9989; Login link sent! Check your email.</div>
+    {% endif %}
+
+    {% if request.query_params.get('error') %}
+    <div class="alert alert-danger">
+        {% if request.query_params.get('error') == 'invalid_email' %}Invalid email format
+        {% elif request.query_params.get('error') == 'not_admin' %}Email is not registered as a coaching admin
+        {% elif request.query_params.get('error') == 'invalid_token' %}Login link is invalid or expired
+        {% else %}Login failed. Please try again.
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <!-- SESSION 153: Using button onclick + fetch to bypass main.js form interceptor -->
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="coachingEmailInput">Admin Email</label>
+                <input type="email" id="coachingEmailInput" class="form-control form-control-lg" 
+                       placeholder="admin@yourcoaching.com" autofocus>
+            </div>
+            <button type="button" id="coachingSendBtn" class="btn btn-lg w-100 fw-bold" 
+                    style="background: {{ center.primary_color or '#1e40af' }}; color: white;"
+                    onclick="sendCoachingLoginLink()">
+                Send Login Link
+            </button>
+            <div id="coachingLoginStatus" class="mt-3" style="display:none;"></div>
+            <p class="text-muted small mt-3 mb-0 text-center">
+                We&apos;ll email you a secure login link. No password needed.
+            </p>
+        </div>
+    </div>
+
+    {% if center %}
+    <p class="text-center text-muted small mt-4">
+        Powered by <strong>Charvak</strong>
+    </p>
+    {% endif %}
+</div>
+
+<script>
+function sendCoachingLoginLink() {
+    var emailInput = document.getElementById('coachingEmailInput');
+    var statusDiv = document.getElementById('coachingLoginStatus');
+    var btn = document.getElementById('coachingSendBtn');
+    var email = (emailInput.value || '').trim();
+    
+    if (!email || email.indexOf('@') === -1) {
+        statusDiv.style.display = 'block';
+        statusDiv.className = 'alert alert-danger mt-3';
+        statusDiv.textContent = 'Please enter a valid email address';
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'alert alert-info mt-3';
+    statusDiv.textContent = 'Sending login link...';
+    
+    // Use fetch with FormData — bypasses any form interceptor
+    var formData = new FormData();
+    formData.append('email', email);
+    
+    fetch('/coaching/login/request', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        redirect: 'manual'  // Don't follow redirect — handle it manually
+    }).then(function(response) {
+        console.log('[coaching-login] Response status:', response.status, 'type:', response.type);
+        // 302 (opaqueredirect) or 0 — redirect happened server-side
+        if (response.status === 0 || response.status === 302 || response.type === 'opaqueredirect') {
+            window.location.href = '/coaching/login?sent=1';
+        } else if (response.ok) {
+            window.location.href = '/coaching/login?sent=1';
+        } else {
+            throw new Error('HTTP ' + response.status);
+        }
+    }).catch(function(err) {
+        console.error('[coaching-login] Error:', err);
+        btn.disabled = false;
+        btn.textContent = 'Send Login Link';
+        statusDiv.className = 'alert alert-danger mt-3';
+        statusDiv.textContent = 'Error: ' + err.message + '. Please try again.';
+    });
+}
+
+// Enter key support
+document.getElementById('coachingEmailInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        sendCoachingLoginLink();
+    }
+});
+</script>
+{% endblock %}

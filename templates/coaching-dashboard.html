@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }} — Dashboard{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1200px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }}; font-weight: 800;">{{ center.name }}</h1>
+            <p class="text-muted mb-0">Coaching Center Dashboard &middot; {{ center.plan|title }} Plan</p>
+        </div>
+        <div>
+            <a href="/coaching/logout" class="btn btn-sm btn-outline-danger">Sign Out</a>
+        </div>
+    </div>
+
+    {% if center.plan == 'trial' %}
+    <div class="alert alert-warning mb-4">
+        <strong>&#9200; Trial Plan</strong> &mdash; You&apos;re on a 14-day free trial with 10 students, 1 batch, 1 exam.
+        <a href="/coaching/admin/upgrade" class="btn btn-sm btn-warning ms-2">Upgrade Now &rarr;</a>
+    </div>
+    {% endif %}
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Students</div>
+                    <div class="display-6 fw-bold">{{ student_count }} / {{ center.student_limit }}</div>
+                    <div class="text-muted small">enrolled</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Batches</div>
+                    <div class="display-6 fw-bold">{{ batch_count }} / {{ center.batch_limit }}</div>
+                    <div class="text-muted small">active</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Plan</div>
+                    <div class="h3 fw-bold" style="color: {{ center.primary_color }};">{{ center.plan|title }}</div>
+                    <div class="text-muted small">Active</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Exams</div>
+                    <div class="display-6 fw-bold">&mdash;</div>
+                    <div class="text-muted small">subscribed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batches -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pt-4 pb-2 d-flex justify-content-between">
+            <h2 class="h5 fw-bold mb-0">Batches</h2>
+            <a href="/coaching/admin/batches/new" class="btn btn-sm btn-primary" style="background: {{ center.primary_color }}; border: none;">+ New Batch</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead style="background: #f8fafc;">
+                    <tr>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Batch Name</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Exam</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Students</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in batches %}
+                    <tr>
+                        <td class="px-4 py-3"><strong>{{ b.name }}</strong></td>
+                        <td class="px-4 py-3">{{ b.exam_type or '—' }}</td>
+                        <td class="px-4 py-3">{{ b.student_limit }} max</td>
+                        <td class="px-4 py-3">
+                            {% if b.is_active %}<span class="badge bg-success">Active</span>
+                            {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if batches|length == 0 %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No batches yet. Create your first batch above.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

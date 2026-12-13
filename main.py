@@ -412,6 +412,62 @@ async def college_portal_middleware(request: Request, call_next):
     return await call_next(request)
 
 
+
+# ============================================================
+# SESSION 153: Coaching Center Portal Middleware
+# ============================================================
+@app.middleware("http")
+async def coaching_portal_middleware(request: Request, call_next):
+    """Resolve coaching center from subdomain (allen.charvakit.com -> allen)."""
+    host = request.headers.get("host", "").lower()
+    request.state.coaching_center = None
+    
+    if not host:
+        return await call_next(request)
+    
+    parts = host.split(":")[0].split(".")
+    subdomain = ""
+    if len(parts) >= 3 and parts[-2] == "charvakit" and parts[-1] == "com":
+        subdomain = parts[0]
+    elif len(parts) >= 2 and parts[-1] == "localhost":
+        subdomain = parts[0]
+    
+    if subdomain in ("www", "app", "api", "admin", "acet", "gec", "svr", ""):
+        return await call_next(request)
+    
+    try:
+        from database import db as _coach_db
+        _conn = _coach_db.get_connection()
+        _cur = _conn.cursor()
+        _cur.execute("""
+            SELECT center_id, slug, name, tagline, primary_color, plan,
+                   student_limit, batch_limit, is_active, plan_expires_at, trial_ends_at
+            FROM charvak_coaching_centers
+            WHERE slug = %s AND is_active = TRUE
+        """, (subdomain,))
+        _row = _cur.fetchone()
+        _cur.close()
+        _conn.close()
+        if _row:
+            request.state.coaching_center = {
+                "center_id": _row[0],
+                "slug": _row[1],
+                "name": _row[2],
+                "tagline": _row[3],
+                "primary_color": _row[4],
+                "plan": _row[5],
+                "student_limit": _row[6],
+                "batch_limit": _row[7],
+                "is_active": _row[8],
+                "plan_expires_at": _row[9],
+                "trial_ends_at": _row[10],
+            }
+    except Exception:
+        pass
+    
+    return await call_next(request)
+
+
 @app.get("/college/test", response_class=HTMLResponse)
 async def college_test_route(request: Request):
     """Day 2 test route - confirms college detection works."""
@@ -450,6 +506,234 @@ async def college_test_route(request: Request):
 # ============================================================
 app.mount("/static", CachedStaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
+
+
+# ============================================================
+# SESSION 153: Coaching center auth helpers
+# ============================================================
+def get_coaching_admin_from_session(request: Request):
+    """Get coaching admin from cookie session. Returns dict or None."""
+    try:
+        import auth_utils
+        import jwt
+        token = request.cookies.get(auth_utils.STUDENT_COOKIE)
+        if not token:
+            return None
+        payload = jwt.decode(token, auth_utils.SECRET_KEY, algorithms=["HS256"])
+        if payload.get("role") != "coaching_admin":
+            return None
+        return {
+            "admin_id": payload.get("sub"),
+            "email": payload.get("email"),
+            "center_slug": payload.get("center_slug"),
+            "center_id": payload.get("center_id"),
+            "role": "coaching_admin",
+        }
+    except Exception:
+        return None
+
+
+def require_coaching_admin(request: Request):
+    """Require coaching admin session. Raises 401 if missing."""
+    from fastapi import HTTPException
+    admin = get_coaching_admin_from_session(request)
+    if not admin:
+        raise HTTPException(status_code=401, detail="Coaching admin required")
+    return admin
+
+
+
+
+# ============================================================
+# SESSION 153: Coaching center routes
+# ============================================================
+@app.get("/coaching/login", response_class=HTMLResponse)
+async def coaching_login_page(request: Request):
+    """Coaching center login page."""
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return template_response("coaching-login.html", request, "Coaching Login", center=None)
+    title = center["name"] + " Login"
+    return template_response("coaching-login.html", request, title, center=center)
+
+
+@app.post("/coaching/login/request")
+async def coaching_login_request(request: Request):
+    """Send magic link for coaching admin login."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    from datetime import datetime, timedelta, timezone
+    
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return RedirectResponse("/coaching/login?error=no_center", 302)
+    
+    form = await request.form()
+    email = (form.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        return RedirectResponse("/coaching/login?error=invalid_email", 302)
+    
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT admin_id, name FROM charvak_coaching_admins "
+            "WHERE center_id = %s AND LOWER(email) = %s AND status = 'active'",
+            (center["center_id"], email)
+        )
+        admin_row = cur.fetchone()
+        if not admin_row:
+            return RedirectResponse("/coaching/login?error=not_admin", 302)
+        
+        admin_id, name = admin_row
+        
+        raw_token = auth_utils.create_student_magic_token()
+        token_hash = auth_utils.hash_token(raw_token)
+        expires = datetime.now(timezone.utc) + timedelta(minutes=15)
+        
+        cur.execute(
+            "INSERT INTO charvak_student_auth_tokens (token_hash, email, expires_at) "
+            "VALUES (%s, %s, %s)",
+            (token_hash, email, expires)
+        )
+        conn.commit()
+        
+        host = request.headers.get("host", center["slug"] + ".charvakit.com")
+        scheme = request.url.scheme
+        magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token
+        
+        print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
+        
+        return RedirectResponse("/coaching/login?sent=1", 302)
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/coaching/auth/{token}")
+async def coaching_auth_verify(request: Request, token: str):
+    """Verify coaching admin magic link, set session cookie."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    import jwt
+    from datetime import datetime, timezone, timedelta
+    
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return RedirectResponse("/coaching/login?error=no_center", 302)
+    
+    token_hash = auth_utils.hash_token(token)
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT email, expires_at, used_at FROM charvak_student_auth_tokens WHERE token_hash = %s",
+            (token_hash,)
+        )
+        row = cur.fetchone()
+        if not row or row[2] is not None or row[1] < datetime.now(timezone.utc):
+            return RedirectResponse("/coaching/login?error=invalid_token", 302)
+        
+        email = row[0].lower()
+        
+        cur.execute(
+            "SELECT admin_id, name FROM charvak_coaching_admins "
+            "WHERE center_id = %s AND LOWER(email) = %s AND status = 'active'",
+            (center["center_id"], email)
+        )
+        arow = cur.fetchone()
+        if not arow:
+            return RedirectResponse("/coaching/login?error=not_admin", 302)
+        
+        admin_id, name = arow
+        cur.execute("UPDATE charvak_student_auth_tokens SET used_at = NOW() WHERE token_hash = %s", (token_hash,))
+        cur.execute("UPDATE charvak_coaching_admins SET last_login_at = NOW() WHERE admin_id = %s", (admin_id,))
+        conn.commit()
+        
+        payload = {
+            "sub": admin_id,
+            "email": email,
+            "role": "coaching_admin",
+            "center_slug": center["slug"],
+            "center_id": center["center_id"],
+            "exp": datetime.now(timezone.utc) + timedelta(days=30),
+        }
+        session_token = jwt.encode(payload, auth_utils.SECRET_KEY, algorithm="HS256")
+        
+        response = RedirectResponse("/coaching/admin/dashboard", 302)
+        _is_local = "localhost" in str(request.url.hostname or "").lower()
+        response.set_cookie(
+            auth_utils.STUDENT_COOKIE, session_token,
+            httponly=True, secure=(not _is_local), samesite="lax",
+            max_age=30 * 24 * 3600,
+        )
+        return response
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.get("/coaching/logout")
+async def coaching_logout(request: Request):
+    from fastapi.responses import RedirectResponse
+    import auth_utils
+    response = RedirectResponse("/coaching/login", 302)
+    response.delete_cookie(auth_utils.STUDENT_COOKIE)
+    return response
+
+
+@app.get("/coaching/admin/dashboard", response_class=HTMLResponse)
+async def coaching_admin_dashboard(request: Request):
+    """Coaching center admin dashboard."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return RedirectResponse("/coaching/login", 302)
+    
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return RedirectResponse("/coaching/login", 302)
+    
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT COUNT(*) FROM charvak_coaching_batches WHERE center_id = %s AND is_active = TRUE",
+            (center["center_id"],)
+        )
+        batch_count = cur.fetchone()[0]
+        
+        cur.execute(
+            "SELECT COUNT(DISTINCT bs.student_id) FROM charvak_coaching_batch_students bs "
+            "JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id "
+            "WHERE b.center_id = %s",
+            (center["center_id"],)
+        )
+        student_count = cur.fetchone()[0]
+        
+        cur.execute(
+            "SELECT batch_id, name, exam_type, student_limit, is_active "
+            "FROM charvak_coaching_batches WHERE center_id = %s "
+            "ORDER BY created_at DESC LIMIT 20",
+            (center["center_id"],)
+        )
+        batches = [{"batch_id": r[0], "name": r[1], "exam_type": r[2], "student_limit": r[3], "is_active": r[4]} for r in cur.fetchall()]
+    finally:
+        cur.close()
+        conn.close()
+    
+    return templates.TemplateResponse("coaching-dashboard.html", {
+        "request": request,
+        "center": center,
+        "admin": admin,
+        "batch_count": batch_count,
+        "student_count": student_count,
+        "batches": batches,
+    })
 
 
 # ============================================================
