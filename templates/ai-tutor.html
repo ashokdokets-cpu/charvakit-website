@@ -61,6 +61,13 @@
   </div>
 </div>
 
+{% if not is_pro %}
+<div class="alert alert-warning mb-3" style="max-width:1300px; margin:12px auto 0; border-left:4px solid #f59e0b;">
+  <strong>&#9889; Free Tier:</strong> You have <strong>5 AI messages per day</strong>.
+  <a href="/student/upgrade" class="btn btn-sm btn-warning ms-2">Upgrade to Pro &mdash; Rs 199/month</a>
+</div>
+{% endif %}
+
 <div class="tutor-wrap">
   <div class="tutor-sidebar">
     <div class="tutor-sidebar-head">

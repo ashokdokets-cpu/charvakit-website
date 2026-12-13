@@ -23555,10 +23555,38 @@ async def job_hunter_save(request: Request, job_id: str):
     from fastapi.responses import RedirectResponse
     import auth_utils
     from job_hunter_engine import job_hunter_engine
+    from database import db as _jh_db
     college = getattr(request.state, "college", None)
     if not college: return RedirectResponse("/college/login", 302)
     student = auth_utils.get_student_from_session(request)
     if not student: return RedirectResponse("/college/login", 302)
+
+    # SESSION 150: Free tier limit - 5 saved jobs per month
+    is_pro_jh = False
+    try:
+        from subscription_engine import subscription_engine
+        _jh_pro = subscription_engine.get_pro_status(student["student_id"])
+        is_pro_jh = _jh_pro.get("is_pro", False)
+    except Exception:
+        pass
+
+    if not is_pro_jh:
+        try:
+            _conn = _jh_db.get_connection()
+            _cur = _conn.cursor()
+            _cur.execute("""
+                SELECT COUNT(*) FROM charvak_saved_jobs
+                WHERE student_id = %s 
+                AND created_at >= date_trunc('month', NOW())
+            """, (student["student_id"],))
+            _saved_count = _cur.fetchone()[0]
+            _cur.close()
+            _conn.close()
+            if _saved_count >= 5:
+                return RedirectResponse("/student/upgrade?feature=job_save_limit", 302)
+        except Exception:
+            pass
+
     job_hunter_engine.save_job(student["student_id"], job_id)
     return RedirectResponse(request.headers.get("referer", "/job-hunter"), 302)
 
