@@ -23671,6 +23671,15 @@ async def college_admin_analytics(request: Request):
     if not admin or admin["college_slug"] != college["slug"]:
         return RedirectResponse("/college/login", 302)
 
+    # SESSION 150: Advanced analytics requires active Pilot
+    try:
+        from college_subscription_engine import college_subscription_engine
+        _ana_sub = college_subscription_engine.get_active_subscription(college.get("slug"))
+        if not _ana_sub.get("has_subscription"):
+            return RedirectResponse("/college/admin/upgrade?feature=advanced_analytics", 302)
+    except Exception:
+        pass
+
     data = college_analytics.get_full_dashboard(college["slug"])
 
     return templates.TemplateResponse("college-analytics.html", {
@@ -23935,6 +23944,15 @@ async def college_admin_drives(request: Request):
     if not admin or admin.get("college_slug") != college.get("slug"):
         return RedirectResponse("/college/login", 302)
 
+    # SESSION 150: Drive Manager requires active Pilot
+    try:
+        from college_subscription_engine import college_subscription_engine
+        _drv_sub = college_subscription_engine.get_active_subscription(college.get("slug"))
+        if not _drv_sub.get("has_subscription"):
+            return RedirectResponse("/college/admin/upgrade?feature=drive_manager", 302)
+    except Exception:
+        pass
+
     drives = []
     conn = db.get_connection()
     cur = conn.cursor()
@@ -24040,6 +24058,16 @@ async def college_admin_export_naac(request: Request):
     admin = auth_utils.get_admin_from_session(request)
     if not admin or admin.get("college_slug") != college.get("slug"):
         return Response("Unauthorized", status_code=401)
+
+    # SESSION 150: NAAC export requires active Pilot subscription
+    try:
+        from college_subscription_engine import college_subscription_engine
+        _naac_sub = college_subscription_engine.get_active_subscription(college.get("slug"))
+        if not _naac_sub.get("has_subscription"):
+            from fastapi.responses import RedirectResponse
+            return RedirectResponse("/college/admin/upgrade?feature=naac_export", 302)
+    except Exception:
+        pass
 
     conn = db.get_connection()
     cur = conn.cursor()
