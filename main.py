@@ -23656,10 +23656,39 @@ async def job_hunter_update_status(request: Request, job_id: str):
     from fastapi.responses import RedirectResponse
     import auth_utils
     from job_hunter_engine import job_hunter_engine
+    from database import db as _jh_db2
     college = getattr(request.state, "college", None)
     if not college: return RedirectResponse("/college/login", 302)
     student = auth_utils.get_student_from_session(request)
     if not student: return RedirectResponse("/college/login", 302)
+
+    # SESSION 151: Free tier limit - 5 job applications per month
+    is_pro_status = False
+    try:
+        from subscription_engine import subscription_engine
+        _st_pro = subscription_engine.get_pro_status(student["student_id"])
+        is_pro_status = _st_pro.get("is_pro", False)
+    except Exception:
+        pass
+
+    if not is_pro_status:
+        try:
+            _conn = _jh_db2.get_connection()
+            _cur = _conn.cursor()
+            _cur.execute("""
+                SELECT COUNT(*) FROM charvak_saved_jobs
+                WHERE student_id = %s 
+                AND status IN ('applied', 'interviewing', 'offer', 'rejected')
+                AND applied_at >= date_trunc('month', NOW())
+            """, (student["student_id"],))
+            _app_count = _cur.fetchone()[0]
+            _cur.close()
+            _conn.close()
+            if _app_count >= 5:
+                return RedirectResponse("/student/upgrade?feature=job_apply_limit", 302)
+        except Exception:
+            pass
+
     form = await request.form()
     new_status = form.get("status", "applied")
     job_hunter_engine.update_application_status(student["student_id"], job_id, new_status)
