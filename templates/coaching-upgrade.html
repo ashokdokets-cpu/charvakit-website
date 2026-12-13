@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }} — Upgrade Plan{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 1200px;">
+    <div class="text-center mb-5">
+        <h1 class="h2 fw-bold mb-2">Choose Your Plan</h1>
+        <p class="text-muted">Upgrade to unlock more students, batches, and premium features</p>
+    </div>
+
+    <div class="row g-4">
+        <!-- Trial -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h3 class="h5 fw-bold mb-1">Free Trial</h3>
+                    <div class="display-6 fw-bold mb-2">₹0</div>
+                    <p class="text-muted small">14 days free</p>
+                    <hr>
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2">✓ 10 students</li>
+                        <li class="mb-2">✓ 1 batch</li>
+                        <li class="mb-2">✓ 1 exam</li>
+                        <li class="mb-2">✓ Basic dashboard</li>
+                    </ul>
+                    {% if center.plan == 'trial' %}
+                    <button class="btn btn-secondary w-100" disabled>Current Plan</button>
+                    {% else %}
+                    <button class="btn btn-outline-secondary w-100" disabled>Trial</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Starter -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h3 class="h5 fw-bold mb-1">Starter</h3>
+                    <div class="display-6 fw-bold mb-2">₹2,999<span class="h6 text-muted">/mo</span></div>
+                    <p class="text-muted small">Small coaching</p>
+                    <hr>
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2">✓ 50 students</li>
+                        <li class="mb-2">✓ 3 batches</li>
+                        <li class="mb-2">✓ 3 exams</li>
+                        <li class="mb-2">✓ Standard dashboard</li>
+                        <li class="mb-2">✓ Email support</li>
+                    </ul>
+                    {% if center.plan == 'starter' %}
+                    <button class="btn btn-success w-100" disabled>Current Plan</button>
+                    {% elif center.plan == 'trial' %}
+                    <button class="btn btn-primary w-100" onclick="upgradeTo('starter')">Upgrade — ₹2,999/mo</button>
+                    {% else %}
+                    <button class="btn btn-outline-secondary w-100" disabled>Downgrade</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Growth -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-lg h-100" style="border: 2px solid {{ center.primary_color }} !important;">
+                <div class="card-body p-4">
+                    <span class="badge mb-2" style="background: {{ center.primary_color }}; color: white;">MOST POPULAR</span>
+                    <h3 class="h5 fw-bold mb-1">Growth</h3>
+                    <div class="display-6 fw-bold mb-2">₹7,999<span class="h6 text-muted">/mo</span></div>
+                    <p class="text-muted small">Medium coaching</p>
+                    <hr>
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2">✓ 200 students</li>
+                        <li class="mb-2">✓ 10 batches</li>
+                        <li class="mb-2">✓ Unlimited exams</li>
+                        <li class="mb-2">✓ IELTS prep</li>
+                        <li class="mb-2">✓ Advanced assessments</li>
+                        <li class="mb-2">✓ NAAC-style reports</li>
+                        <li class="mb-2">✓ Priority support</li>
+                    </ul>
+                    {% if center.plan == 'growth' %}
+                    <button class="btn btn-success w-100" disabled>Current Plan</button>
+                    {% elif center.plan in ['trial', 'starter'] %}
+                    <button class="btn btn-primary w-100 fw-bold" style="background: {{ center.primary_color }}; border: none;" onclick="upgradeTo('growth')">Upgrade — ₹7,999/mo</button>
+                    {% else %}
+                    <button class="btn btn-outline-secondary w-100" disabled>Downgrade</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h3 class="h5 fw-bold mb-1">Enterprise</h3>
+                    <div class="display-6 fw-bold mb-2">₹19,999<span class="h6 text-muted">/mo</span></div>
+                    <p class="text-muted small">Large chains</p>
+                    <hr>
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2">✓ Unlimited students</li>
+                        <li class="mb-2">✓ Unlimited batches</li>
+                        <li class="mb-2">✓ Unlimited exams</li>
+                        <li class="mb-2">✓ White-label portal</li>
+                        <li class="mb-2">✓ API access</li>
+                        <li class="mb-2">✓ Custom reports</li>
+                        <li class="mb-2">✓ Dedicated support</li>
+                    </ul>
+                    {% if center.plan == 'enterprise' %}
+                    <button class="btn btn-success w-100" disabled>Current Plan</button>
+                    {% else %}
+                    <a href="mailto:hr@charvakit.com?subject=Coaching Enterprise Upgrade" class="btn btn-outline-primary w-100">Contact Sales</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mt-5 text-muted small">
+        <p>All plans include: multi-exam access, verified certificates, real-time analytics, mobile support</p>
+        <p>Questions? Email <a href="mailto:hr@charvakit.com">hr@charvakit.com</a> or call +91 799 7871 701</p>
+    </div>
+</div>
+
+<script>
+function upgradeTo(plan) {
+    if (!confirm('Upgrade to ' + plan + ' plan? You will be redirected to Razorpay checkout.')) {
+        return;
+    }
+    // Session 156 will wire Razorpay here
+    alert('Razorpay checkout will be integrated in Session 156. Plan: ' + plan);
+    // TODO Session 156: POST to /api/coaching/upgrade/create-order
+}
+</script>
+{% endblock %}

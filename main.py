@@ -35,6 +35,14 @@ from api_sync import (
 )
 from auth import register_user, login_user, logout_user, logout_all_sessions, verify_token, get_current_user
 from database import db
+
+from coaching_gates import (
+    require_coaching_plan,
+    can_add_student,
+    can_add_batch,
+    get_coaching_exam_access,
+    has_coaching_feature,
+)
 from global_config import detect_user_region, get_pricing, LANGUAGES, CURRENCIES
 from ai_service import (
     generate_assessment_questions, voice_to_website, neural_wireframe_to_code,
@@ -726,6 +734,11 @@ async def coaching_admin_dashboard(request: Request):
         cur.close()
         conn.close()
     
+    # SESSION 154: Compute gate status for template
+    student_gate = can_add_student(center)
+    batch_gate = can_add_batch(center)
+    exams = get_coaching_exam_access(center)
+    
     return templates.TemplateResponse("coaching-dashboard.html", {
         "request": request,
         "center": center,
@@ -733,6 +746,9 @@ async def coaching_admin_dashboard(request: Request):
         "batch_count": batch_count,
         "student_count": student_count,
         "batches": batches,
+        "student_gate": student_gate,
+        "batch_gate": batch_gate,
+        "exams": exams,
     })
 
 
@@ -741,6 +757,26 @@ async def coaching_admin_dashboard(request: Request):
 # Branded login + placement dashboard per college.
 # Purely additive - existing routes unchanged.
 # ============================================================
+
+
+@app.get("/coaching/admin/upgrade", response_class=HTMLResponse)
+async def coaching_admin_upgrade(request: Request):
+    """Coaching center upgrade plans page."""
+    from fastapi.responses import RedirectResponse
+    
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return RedirectResponse("/coaching/login", 302)
+    
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return RedirectResponse("/coaching/login", 302)
+    
+    return templates.TemplateResponse("coaching-upgrade.html", {
+        "request": request,
+        "center": center,
+        "admin": admin,
+    })
 
 @app.get("/college/login", response_class=HTMLResponse)
 async def college_login_page(request: Request):
