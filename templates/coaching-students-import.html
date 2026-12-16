@@ -1,5 +1,38 @@
 {% extends "base.html" %}
-{% block title %}{{ center.name }} - Import Students{% endblock %}
+{% block title %}{{ center.name }} - Import Students
+<script>
+(function() {
+    function bindImportSubmit() {
+        var form = document.querySelector('form[action="/coaching/admin/students/import"]');
+        if (!form) return;
+        var btn = form.querySelector('button[type="submit"]');
+        if (!btn) return;
+
+        form.addEventListener('submit', function(e) {
+            e.stopImmediatePropagation();
+        }, true);
+
+        btn.addEventListener('click', function(e) {
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            form.submit();
+        }, true);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindImportSubmit);
+    } else {
+        bindImportSubmit();
+    }
+})();
+</script>
+{% endblock %}
 {% block content %}
 <div class="container py-4" style="max-width: 720px;">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -63,4 +96,37 @@
         </div>
     </div>
 </div>
+
+<script>
+(function() {
+    function bindImportSubmit() {
+        var form = document.querySelector('form[action="/coaching/admin/students/import"]');
+        if (!form) return;
+        var btn = form.querySelector('button[type="submit"]');
+        if (!btn) return;
+
+        form.addEventListener('submit', function(e) {
+            e.stopImmediatePropagation();
+        }, true);
+
+        btn.addEventListener('click', function(e) {
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            form.submit();
+        }, true);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindImportSubmit);
+    } else {
+        bindImportSubmit();
+    }
+})();
+</script>
 {% endblock %}

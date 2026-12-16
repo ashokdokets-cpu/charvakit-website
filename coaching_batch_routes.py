@@ -127,7 +127,7 @@ def register_routes(app, templates, get_coaching_admin_from_session, can_add_bat
             return RedirectResponse("/coaching/admin/students/import?error=missing_fields", 302)
         
         content_bytes = await file.read()
-        decoded = content_bytes.decode("utf-8")
+        decoded = content_bytes.decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(decoded))
         
         conn = db.get_connection()
@@ -154,7 +154,7 @@ def register_routes(app, templates, get_coaching_admin_from_session, can_add_bat
                     cur.execute(
                         "INSERT INTO charvak_students (student_id, college_slug, name, email, status) "
                         "VALUES (%s, %s, %s, %s, 'active') "
-                        "ON CONFLICT (email, college_slug) DO NOTHING",
+                        "ON CONFLICT (email) DO NOTHING",
                         (student_id, center["slug"], name, email)
                     )
                     conn.commit()
@@ -163,7 +163,11 @@ def register_routes(app, templates, get_coaching_admin_from_session, can_add_bat
                         "SELECT student_id FROM charvak_students WHERE email = %s AND college_slug = %s",
                         (email, center["slug"])
                     )
-                    actual_sid = cur.fetchone()[0]
+                    _sid_row = cur.fetchone()
+                    if not _sid_row:
+                        skipped += 1
+                        continue
+                    actual_sid = _sid_row[0]
                     
                     cur.execute(
                         "INSERT INTO charvak_coaching_batch_students (batch_id, student_id) "
