@@ -105,30 +105,93 @@
             e.stopPropagation();
             var planId = btn.getAttribute('data-plan');
             var planName = btn.getAttribute('data-name');
-            if (!confirm('Activate ' + planName + ' plan now?')) return;
+            if (!confirm('Proceed to payment for ' + planName + ' plan?')) return;
 
             btn.disabled = true;
-            btn.textContent = 'Activating...';
+            btn.textContent = 'Creating order...';
 
-            fetch('/api/coaching/subscription/upgrade', {
+            fetch('/api/coaching/subscription/create-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
                 body: JSON.stringify({ plan_id: planId })
             })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data.ok) {
-                    window.location.href = data.redirect_url;
+            .then(function(r) { return r.json().then(function(d){ return {status:r.status, data:d}; }); })
+            .then(function(res) {
+                if (res.status === 503) {
+                    // Razorpay not configured -> dev fallback
+                    return fetch('/api/coaching/subscription/upgrade', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ plan_id: planId })
+                    }).then(function(r){ return r.json(); }).then(function(d){
+                        if (d.ok) { window.location.href = d.redirect_url; }
+                        else { throw new Error(d.error || 'Activation failed'); }
+                    });
+                }
+                if (!res.data || !res.data.ok) {
+                    throw new Error((res.data && res.data.error) || 'Could not create order');
+                }
+                var o = res.data;
+                var options = {
+                    key: o.key_id,
+                    amount: o.amount_paise,
+                    currency: o.currency || 'INR',
+                    name: o.center_name || 'Charvak Coaching',
+                    description: o.description,
+                    order_id: o.order_id,
+                    prefill: { email: o.admin_email || '' },
+                    theme: { color: '{{ center.primary_color }}' },
+                    handler: function(response) {
+                        btn.textContent = 'Verifying payment...';
+                        fetch('/api/coaching/subscription/verify', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({
+                                plan_id: planId,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_signature: response.razorpay_signature
+                            })
+                        })
+                        .then(function(r){ return r.json(); })
+                        .then(function(d) {
+                            if (d.ok) {
+                                window.location.href = d.redirect_url;
+                            } else {
+                                alert('Payment verification failed: ' + (d.error || 'Unknown'));
+                                btn.disabled = false;
+                                btn.textContent = 'Retry Upgrade';
+                            }
+                        })
+                        .catch(function(err) {
+                            alert('Verification error: ' + err);
+                            btn.disabled = false;
+                            btn.textContent = 'Retry Upgrade';
+                        });
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            btn.disabled = false;
+                            btn.textContent = 'Upgrade to ' + planName;
+                        }
+                    }
+                };
+                if (typeof Razorpay === 'undefined') {
+                    var s = document.createElement('script');
+                    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                    s.onload = function() { new Razorpay(options).open(); };
+                    document.body.appendChild(s);
                 } else {
-                    alert('Upgrade failed: ' + (data.error || 'Unknown error'));
-                    btn.disabled = false;
-                    btn.textContent = 'Retry Upgrade';
+                    new Razorpay(options).open();
                 }
             })
             .catch(function(err) {
-                alert('Network error: ' + err);
+                alert('Upgrade failed: ' + err.message);
                 btn.disabled = false;
+                btn.textContent = 'Retry Upgrade';
             });
         }, true);
     });

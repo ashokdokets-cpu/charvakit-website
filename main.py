@@ -860,6 +860,137 @@ async def coaching_admin_dashboard(request: Request):
 
 
 
+
+
+@app.post("/api/coaching/subscription/create-order")
+async def api_coaching_subscription_create_order(request: Request):
+    """Create Razorpay order for a coaching center plan upgrade."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    from pricing_config import COACHING_PLANS
+    import payment_engine as pe_mod
+    import os, secrets as _secrets
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    if plan_id not in COACHING_PLANS or plan_id == "trial":
+        return JSONResponse({"error": "Invalid plan_id"}, status_code=400)
+
+    plan = COACHING_PLANS[plan_id]
+    amount_paise = int(plan["price_inr"]) * 100
+    if amount_paise <= 0:
+        return JSONResponse({"error": "Plan has no payable amount"}, status_code=400)
+
+    pe = pe_mod.payment_engine
+    if not pe.is_ready().get("razorpay"):
+        return JSONResponse({"error": "Razorpay not configured"}, status_code=503)
+
+    receipt = "coach_" + _secrets.token_hex(6)
+    notes = {
+        "type": "coaching_admin",
+        "plan_id": plan_id,
+        "center_id": center["center_id"],
+        "center_slug": center["slug"],
+        "admin_email": admin.get("email", ""),
+    }
+    order = pe.create_razorpay_order(amount_inr=amount_paise, receipt=receipt, notes=notes)
+    if order.get("status") == "error" or not order.get("order_id"):
+        return JSONResponse({"error": order.get("message", "Order creation failed")}, status_code=400)
+
+    return JSONResponse({
+        "ok": True,
+        "plan_id": plan_id,
+        "plan_name": plan["name"],
+        "amount_paise": amount_paise,
+        "currency": "INR",
+        "order_id": order.get("order_id"),
+        "key_id": os.getenv("RAZORPAY_KEY_ID", ""),
+        "center_name": center.get("name", ""),
+        "admin_email": admin.get("email", ""),
+        "description": f"{plan['name']} Plan — {center.get('name','')}",
+    })
+
+
+
+
+@app.post("/api/coaching/subscription/verify")
+async def api_coaching_subscription_verify(request: Request):
+    """Verify Razorpay payment for coaching plan and activate plan."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    from pricing_config import COACHING_PLANS
+    import payment_engine as pe_mod
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    payment_id = (body.get("razorpay_payment_id") or "").strip()
+    order_id = (body.get("razorpay_order_id") or "").strip()
+    signature = (body.get("razorpay_signature") or "").strip()
+
+    if plan_id not in COACHING_PLANS or plan_id == "trial":
+        return JSONResponse({"error": "Invalid plan_id"}, status_code=400)
+    if not (payment_id and order_id and signature):
+        return JSONResponse({"error": "Missing Razorpay fields"}, status_code=400)
+
+    pe = pe_mod.payment_engine
+    verify = pe.verify_razorpay_payment(payment_id, order_id, signature)
+    if not verify.get("verified"):
+        return JSONResponse({"error": "Signature verification failed"}, status_code=402)
+
+    plan = COACHING_PLANS[plan_id]
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE charvak_coaching_centers "
+            "SET plan = %s, student_limit = %s, batch_limit = %s, "
+            "plan_started_at = NOW(), plan_expires_at = NOW() + INTERVAL '30 days', "
+            "trial_ends_at = NULL, updated_at = NOW() "
+            "WHERE center_id = %s",
+            (plan_id, plan["student_limit"], plan["batch_limit"], center["center_id"])
+        )
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+    return JSONResponse({
+        "ok": True,
+        "plan_id": plan_id,
+        "plan_name": plan["name"],
+        "redirect_url": "/coaching/admin/upgrade?upgraded=" + plan_id,
+    })
+
+
 @app.post("/api/coaching/subscription/upgrade")
 async def api_coaching_subscription_upgrade(request: Request):
     """Upgrade coaching center plan (dev direct activate / Razorpay hook)."""
@@ -7760,6 +7891,33 @@ async def razorpay_webhook(request: Request):
 
         if plan == "free":
             return JSONResponse({"status": "ignored", "message": "free plan has no payment"})
+
+        # --- SESSION 160: coaching_admin plan branch ---
+        if (notes.get("type") or "") == "coaching_admin":
+            try:
+                plan_id = (notes.get("plan_id") or "").strip().lower()
+                center_id = (notes.get("center_id") or "").strip()
+                from pricing_config import COACHING_PLANS
+                if plan_id in COACHING_PLANS and center_id:
+                    plan = COACHING_PLANS[plan_id]
+                    conn2 = db.get_connection()
+                    cur2 = conn2.cursor()
+                    cur2.execute(
+                        "UPDATE charvak_coaching_centers "
+                        "SET plan = %s, student_limit = %s, batch_limit = %s, "
+                        "plan_started_at = NOW(), plan_expires_at = NOW() + INTERVAL '30 days', "
+                        "trial_ends_at = NULL, updated_at = NOW() "
+                        "WHERE center_id = %s",
+                        (plan_id, plan["student_limit"], plan["batch_limit"], center_id)
+                    )
+                    conn2.commit()
+                    cur2.close()
+                    conn2.close()
+                    logger.info(f"Razorpay webhook: coaching center {center_id} upgraded to {plan_id}")
+                    return JSONResponse({"status": "success", "payment_id": payment_id, "coaching_admin": True})
+            except Exception as ce:
+                logger.error(f"Razorpay webhook: coaching_admin branch failed: {ce}", exc_info=True)
+                return JSONResponse({"status": "error", "message": "coaching_admin processing failed"}, status_code=200)
 
         # --- course_branch_marker_ai_course ---
         # If this payment was for a course, route it to the course engine
