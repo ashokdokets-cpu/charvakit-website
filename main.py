@@ -769,23 +769,113 @@ async def coaching_admin_dashboard(request: Request):
 # ============================================================
 
 
+
+
+@app.post("/api/coaching/subscription/upgrade")
+async def api_coaching_subscription_upgrade(request: Request):
+    """Upgrade coaching center plan (dev direct activate / Razorpay hook)."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    from pricing_config import COACHING_PLANS
+    from datetime import datetime, timezone, timedelta
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    if plan_id not in COACHING_PLANS or plan_id == "trial":
+        return JSONResponse({"error": "Invalid plan_id"}, status_code=400)
+
+    plan = COACHING_PLANS[plan_id]
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE charvak_coaching_centers "
+            "SET plan = %s, student_limit = %s, batch_limit = %s, "
+            "plan_started_at = NOW(), plan_expires_at = NOW() + INTERVAL '30 days', "
+            "trial_ends_at = NULL, updated_at = NOW() "
+            "WHERE center_id = %s",
+            (plan_id, plan["student_limit"], plan["batch_limit"], center["center_id"])
+        )
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+    return JSONResponse({
+        "ok": True,
+        "plan_id": plan_id,
+        "plan_name": plan["name"],
+        "price_inr": plan["price_inr"],
+        "student_limit": plan["student_limit"],
+        "batch_limit": plan["batch_limit"],
+        "redirect_url": "/coaching/admin/upgrade?upgraded=" + plan_id,
+    })
+
+
 @app.get("/coaching/admin/upgrade", response_class=HTMLResponse)
 async def coaching_admin_upgrade(request: Request):
-    """Coaching center upgrade plans page."""
+    """Coaching center upgrade page with plan comparison."""
     from fastapi.responses import RedirectResponse
-    
+    from database import db
+    from pricing_config import COACHING_PLANS
+
     center = getattr(request.state, "coaching_center", None)
     if not center:
         return RedirectResponse("/coaching/login", 302)
-    
+
     admin = get_coaching_admin_from_session(request)
     if not admin or admin.get("center_id") != center["center_id"]:
         return RedirectResponse("/coaching/login", 302)
-    
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT COUNT(DISTINCT bs.student_id) FROM charvak_coaching_batch_students bs "
+            "JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id "
+            "WHERE b.center_id = %s",
+            (center["center_id"],)
+        )
+        students_used = cur.fetchone()[0] or 0
+
+        cur.execute(
+            "SELECT COUNT(*) FROM charvak_coaching_batches "
+            "WHERE center_id = %s AND is_active = TRUE",
+            (center["center_id"],)
+        )
+        batches_used = cur.fetchone()[0] or 0
+    finally:
+        cur.close()
+        conn.close()
+
     return templates.TemplateResponse("coaching-upgrade.html", {
         "request": request,
         "center": center,
         "admin": admin,
+        "plans": COACHING_PLANS,
+        "current_plan": center.get("plan", "trial"),
+        "students_used": students_used,
+        "batches_used": batches_used,
+        "feature_trigger": request.query_params.get("feature", ""),
+        "upgraded": request.query_params.get("upgraded", ""),
     })
 
 @app.get("/college/login", response_class=HTMLResponse)

@@ -1,132 +1,137 @@
 {% extends "base.html" %}
 {% block title %}{{ center.name }} — Upgrade Plan{% endblock %}
 {% block content %}
-<div class="container py-5" style="max-width: 1200px;">
-    <div class="text-center mb-5">
-        <h1 class="h2 fw-bold mb-2">Choose Your Plan</h1>
-        <p class="text-muted">Upgrade to unlock more students, batches, and premium features</p>
+<div class="container py-4" style="max-width: 1150px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }}; font-weight: 800;">Upgrade Plan</h1>
+            <p class="text-muted mb-0">{{ center.name }} &middot; Current Plan: <strong class="text-capitalize">{{ current_plan }}</strong></p>
+        </div>
+        <a href="/coaching/admin/dashboard" class="btn btn-sm btn-outline-secondary">&larr; Back to Dashboard</a>
     </div>
 
-    <div class="row g-4">
-        <!-- Trial -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <h3 class="h5 fw-bold mb-1">Free Trial</h3>
-                    <div class="display-6 fw-bold mb-2">₹0</div>
-                    <p class="text-muted small">14 days free</p>
-                    <hr>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2">✓ 10 students</li>
-                        <li class="mb-2">✓ 1 batch</li>
-                        <li class="mb-2">✓ 1 exam</li>
-                        <li class="mb-2">✓ Basic dashboard</li>
-                    </ul>
-                    {% if center.plan == 'trial' %}
-                    <button class="btn btn-secondary w-100" disabled>Current Plan</button>
-                    {% else %}
-                    <button class="btn btn-outline-secondary w-100" disabled>Trial</button>
-                    {% endif %}
+    {% if upgraded %}
+    <div class="alert alert-success">
+        <strong>&#9989; Plan Upgraded!</strong> Your coaching center is now on the <strong class="text-capitalize">{{ upgraded }}</strong> plan.
+    </div>
+    {% endif %}
+
+    {% if feature_trigger %}
+    <div class="alert alert-warning">
+        <strong>&#9888; Limit Reached:</strong> You hit the limit for <code>{{ feature_trigger }}</code>. Upgrade below to unlock more capacity.
+    </div>
+    {% endif %}
+
+    <!-- Current Usage -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">Students Usage</div>
+                    <div class="h4 fw-bold mb-0">{{ students_used }} / {{ center.student_limit }}</div>
+                    <div class="progress mt-2" style="height: 8px;">
+                        {% set spct = (students_used / center.student_limit * 100) if center.student_limit else 0 %}
+                        <div class="progress-bar" style="width: {{ [spct, 100]|min }}%; background: {{ center.primary_color }};"></div>
+                    </div>
                 </div>
             </div>
         </div>
-
-        <!-- Starter -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <h3 class="h5 fw-bold mb-1">Starter</h3>
-                    <div class="display-6 fw-bold mb-2">₹2,999<span class="h6 text-muted">/mo</span></div>
-                    <p class="text-muted small">Small coaching</p>
-                    <hr>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2">✓ 50 students</li>
-                        <li class="mb-2">✓ 3 batches</li>
-                        <li class="mb-2">✓ 3 exams</li>
-                        <li class="mb-2">✓ Standard dashboard</li>
-                        <li class="mb-2">✓ Email support</li>
-                    </ul>
-                    {% if center.plan == 'starter' %}
-                    <button class="btn btn-success w-100" disabled>Current Plan</button>
-                    {% elif center.plan == 'trial' %}
-                    <button class="btn btn-primary w-100" onclick="upgradeTo('starter')">Upgrade — ₹2,999/mo</button>
-                    {% else %}
-                    <button class="btn btn-outline-secondary w-100" disabled>Downgrade</button>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Growth -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-lg h-100" style="border: 2px solid {{ center.primary_color }} !important;">
-                <div class="card-body p-4">
-                    <span class="badge mb-2" style="background: {{ center.primary_color }}; color: white;">MOST POPULAR</span>
-                    <h3 class="h5 fw-bold mb-1">Growth</h3>
-                    <div class="display-6 fw-bold mb-2">₹7,999<span class="h6 text-muted">/mo</span></div>
-                    <p class="text-muted small">Medium coaching</p>
-                    <hr>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2">✓ 200 students</li>
-                        <li class="mb-2">✓ 10 batches</li>
-                        <li class="mb-2">✓ Unlimited exams</li>
-                        <li class="mb-2">✓ IELTS prep</li>
-                        <li class="mb-2">✓ Advanced assessments</li>
-                        <li class="mb-2">✓ NAAC-style reports</li>
-                        <li class="mb-2">✓ Priority support</li>
-                    </ul>
-                    {% if center.plan == 'growth' %}
-                    <button class="btn btn-success w-100" disabled>Current Plan</button>
-                    {% elif center.plan in ['trial', 'starter'] %}
-                    <button class="btn btn-primary w-100 fw-bold" style="background: {{ center.primary_color }}; border: none;" onclick="upgradeTo('growth')">Upgrade — ₹7,999/mo</button>
-                    {% else %}
-                    <button class="btn btn-outline-secondary w-100" disabled>Downgrade</button>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Enterprise -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <h3 class="h5 fw-bold mb-1">Enterprise</h3>
-                    <div class="display-6 fw-bold mb-2">₹19,999<span class="h6 text-muted">/mo</span></div>
-                    <p class="text-muted small">Large chains</p>
-                    <hr>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2">✓ Unlimited students</li>
-                        <li class="mb-2">✓ Unlimited batches</li>
-                        <li class="mb-2">✓ Unlimited exams</li>
-                        <li class="mb-2">✓ White-label portal</li>
-                        <li class="mb-2">✓ API access</li>
-                        <li class="mb-2">✓ Custom reports</li>
-                        <li class="mb-2">✓ Dedicated support</li>
-                    </ul>
-                    {% if center.plan == 'enterprise' %}
-                    <button class="btn btn-success w-100" disabled>Current Plan</button>
-                    {% else %}
-                    <a href="mailto:hr@charvakit.com?subject=Coaching Enterprise Upgrade" class="btn btn-outline-primary w-100">Contact Sales</a>
-                    {% endif %}
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase fw-bold">Batches Usage</div>
+                    <div class="h4 fw-bold mb-0">{{ batches_used }} / {{ center.batch_limit }}</div>
+                    <div class="progress mt-2" style="height: 8px;">
+                        {% set bpct = (batches_used / center.batch_limit * 100) if center.batch_limit else 0 %}
+                        <div class="progress-bar" style="width: {{ [bpct, 100]|min }}%; background: {{ center.primary_color }};"></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="text-center mt-5 text-muted small">
-        <p>All plans include: multi-exam access, verified certificates, real-time analytics, mobile support</p>
-        <p>Questions? Email <a href="mailto:hr@charvakit.com">hr@charvakit.com</a> or call +91 799 7871 701</p>
+    <!-- Plan Cards -->
+    <div class="row g-3">
+        {% for plan_id, p in plans.items() %}
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 {% if plan_id == current_plan %}border border-2{% endif %}"
+                 style="{% if plan_id == current_plan %}border-color: {{ center.primary_color }} !important;{% endif %}">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h3 class="h5 fw-bold mb-0">{{ p.name }}</h3>
+                        {% if plan_id == current_plan %}
+                        <span class="badge" style="background: {{ center.primary_color }};">Current</span>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <span class="display-6 fw-bold">{{ p.price_display }}</span>
+                        <span class="text-muted small">/ {{ p.period }}</span>
+                    </div>
+                    <ul class="list-unstyled small mb-4 flex-grow-1">
+                        <li class="mb-2">&#10003; <strong>{{ p.student_limit }}</strong> students</li>
+                        <li class="mb-2">&#10003; <strong>{{ p.batch_limit }}</strong> batches</li>
+                        <li class="mb-2">&#10003; <strong>{% if p.exam_limit > 100 %}Unlimited{% else %}{{ p.exam_limit }}{% endif %}</strong> exam tracks</li>
+                        <li class="mb-2">{% if p.features.ielts %}&#10003;{% else %}&#10007;{% endif %} IELTS Prep</li>
+                        <li class="mb-2">{% if p.features.advanced_assessments %}&#10003;{% else %}&#10007;{% endif %} Advanced Assessments</li>
+                        <li class="mb-2">{% if p.features.naac_reports %}&#10003;{% else %}&#10007;{% endif %} NAAC-style Reports</li>
+                        <li class="mb-2">{% if p.features.white_label %}&#10003;{% else %}&#10007;{% endif %} White-label</li>
+                    </ul>
+                    {% if plan_id == current_plan %}
+                    <button class="btn btn-outline-secondary w-100" disabled>Current Plan</button>
+                    {% elif plan_id == 'trial' %}
+                    <button class="btn btn-outline-secondary w-100" disabled>Default Trial</button>
+                    {% else %}
+                    <button type="button"
+                            class="btn w-100 fw-bold text-white coaching-upgrade-btn"
+                            data-plan="{{ plan_id }}"
+                            data-price="{{ p.price_inr }}"
+                            data-name="{{ p.name }}"
+                            style="background: {{ center.primary_color }}; border: none;">
+                        {{ p.cta_text }}
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
     </div>
 </div>
 
 <script>
-function upgradeTo(plan) {
-    if (!confirm('Upgrade to ' + plan + ' plan? You will be redirected to Razorpay checkout.')) {
-        return;
-    }
-    // Session 156 will wire Razorpay here
-    alert('Razorpay checkout will be integrated in Session 156. Plan: ' + plan);
-    // TODO Session 156: POST to /api/coaching/upgrade/create-order
-}
+(function() {
+    document.querySelectorAll('.coaching-upgrade-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var planId = btn.getAttribute('data-plan');
+            var planName = btn.getAttribute('data-name');
+            if (!confirm('Activate ' + planName + ' plan now?')) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Activating...';
+
+            fetch('/api/coaching/subscription/upgrade', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ plan_id: planId })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.ok) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    alert('Upgrade failed: ' + (data.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.textContent = 'Retry Upgrade';
+                }
+            })
+            .catch(function(err) {
+                alert('Network error: ' + err);
+                btn.disabled = false;
+            });
+        }, true);
+    });
+})();
 </script>
 {% endblock %}

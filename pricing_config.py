@@ -298,3 +298,87 @@ if __name__ == "__main__":
         print("  ", plan_id.upper())
         for k, v in features.items():
             print("     ", k, "=", v)
+
+# ============================================================
+# SESSION 156: Coaching Center Plans (Admin + Students)
+# ============================================================
+COACHING_PLANS = {
+    "trial": {
+        "id": "trial",
+        "name": "Free Trial",
+        "price_inr": 0,
+        "price_display": "Free",
+        "period": "14-day trial",
+        "student_limit": 10,
+        "batch_limit": 1,
+        "exam_limit": 1,
+        "features": {
+            "ielts": False,
+            "advanced_assessments": False,
+            "naac_reports": False,
+            "white_label": False,
+            "mock_drives": False,
+        },
+        "cta_text": "Current Plan",
+    },
+    "starter": {
+        "id": "starter",
+        "name": "Starter",
+        "price_inr": 2999,
+        "price_display": "Rs 2,999",
+        "period": "per month",
+        "student_limit": 50,
+        "batch_limit": 3,
+        "exam_limit": 3,
+        "features": {
+            "ielts": False,
+            "advanced_assessments": False,
+            "naac_reports": False,
+            "white_label": False,
+            "mock_drives": True,
+        },
+        "cta_text": "Upgrade to Starter",
+    },
+    "growth": {
+        "id": "growth",
+        "name": "Growth",
+        "price_inr": 7999,
+        "price_display": "Rs 7,999",
+        "period": "per month",
+        "student_limit": 200,
+        "batch_limit": 10,
+        "exam_limit": 999,
+        "features": {
+            "ielts": True,
+            "advanced_assessments": True,
+            "naac_reports": True,
+            "white_label": False,
+            "mock_drives": True,
+        },
+        "cta_text": "Upgrade to Growth",
+    },
+    "enterprise": {
+        "id": "enterprise",
+        "name": "Enterprise",
+        "price_inr": 19999,
+        "price_display": "Rs 19,999",
+        "period": "per month",
+        "student_limit": 99999,
+        "batch_limit": 999,
+        "exam_limit": 999,
+        "features": {
+            "ielts": True,
+            "advanced_assessments": True,
+            "naac_reports": True,
+            "white_label": True,
+            "mock_drives": True,
+        },
+        "cta_text": "Upgrade to Enterprise",
+    },
+}
+
+COACHING_STUDENT_PLANS = {
+    "free": {"name": "Free", "price_inr": 0, "exam_tracks": 1, "practice_daily": 10, "ai_daily": 5, "mock_monthly": 0, "certs_monthly": 0},
+    "exam_prep": {"name": "Exam Prep", "price_inr": 99, "exam_tracks": 1, "practice_daily": -1, "ai_daily": 20, "mock_monthly": 5, "certs_monthly": 1},
+    "all_access": {"name": "All-Access", "price_inr": 199, "exam_tracks": 999, "practice_daily": -1, "ai_daily": -1, "mock_monthly": 999, "certs_monthly": 999},
+}
