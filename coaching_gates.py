@@ -110,3 +110,101 @@ def has_coaching_feature(center, feature):
     finally:
         cur.close()
         conn.close()
+
+# ============================================================
+# SESSION 158: Coaching Student-Level Plan Gates + Usage
+# ============================================================
+from datetime import date
+
+def get_student_plan(student_id, center_id):
+    """Return the student's current plan dict from charvak_coaching_student_plans."""
+    from database import db
+    from pricing_config import COACHING_STUDENT_PLANS
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT plan FROM charvak_coaching_student_plans "
+            "WHERE student_id = %s AND center_id = %s AND is_active = TRUE",
+            (student_id, center_id)
+        )
+        row = cur.fetchone()
+        plan_id = row[0] if row else "free"
+        return {"plan_id": plan_id, "plan": COACHING_STUDENT_PLANS.get(plan_id, COACHING_STUDENT_PLANS["free"])}
+    finally:
+        cur.close()
+        conn.close()
+
+
+def check_student_usage(student_id, feature, limit):
+    """Check if student is under daily usage limit. Returns dict {allowed, used, limit, remaining}."""
+    from database import db
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "SELECT usage_count FROM charvak_coaching_usage "
+            "WHERE student_id = %s AND feature = %s AND usage_date = CURRENT_DATE",
+            (student_id, feature)
+        )
+        row = cur.fetchone()
+        used = row[0] if row else 0
+        allowed = (limit == -1) or (used < limit)
+        return {
+            "allowed": allowed,
+            "used": used,
+            "limit": limit,
+            "remaining": max(0, limit - used) if limit != -1 else 999,
+        }
+    finally:
+        cur.close()
+        conn.close()
+
+
+def increment_student_usage(student_id, feature):
+    """Increment usage counter for today (upsert)."""
+    from database import db
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "INSERT INTO charvak_coaching_usage (student_id, feature, usage_date, usage_count) "
+            "VALUES (%s, %s, CURRENT_DATE, 1) "
+            "ON CONFLICT (student_id, feature, usage_date) "
+            "DO UPDATE SET usage_count = charvak_coaching_usage.usage_count + 1",
+            (student_id, feature)
+        )
+        conn.commit()
+    finally:
+        cur.close()
+        conn.close()
+
+
+def can_use_student_feature(student_id, center_id, feature):
+    """Combined gate: check plan allows feature + daily limit not exceeded.
+    Returns {allowed, reason, plan_id, used, limit, remaining}.
+    """
+    plan_info = get_student_plan(student_id, center_id)
+    plan = plan_info["plan"]
+    plan_id = plan_info["plan_id"]
+
+    feature_map = {
+        "ai_messages": "ai_daily",
+        "practice_questions": "practice_daily",
+        "mock_drives": "mock_monthly",
+        "certificates": "certs_monthly",
+    }
+    limit_key = feature_map.get(feature, "ai_daily")
+    limit = plan.get(limit_key, 0)
+
+    if limit == 0:
+        return {"allowed": False, "reason": "plan_not_allowed", "plan_id": plan_id, "used": 0, "limit": 0, "remaining": 0}
+
+    usage = check_student_usage(student_id, feature, limit)
+    if not usage["allowed"]:
+        return {"allowed": False, "reason": "daily_limit_reached", "plan_id": plan_id, **usage}
+
+    return {"allowed": True, "reason": "ok", "plan_id": plan_id, **usage}

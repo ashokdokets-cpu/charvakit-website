@@ -209,3 +209,25 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 Write-Host "✅ DEMO_URLS.md created" -ForegroundColor Green
 Write-Host "  Size: $([math]::Round((Get-Item DEMO_URLS.md).Length/1KB, 1)) KB"
 Write-Host "  Lines: $((Get-Content DEMO_URLS.md).Count)"
+---
+
+## Coaching Center Portal (Session 152-157)
+
+### Local Testing
+- **Allen Career Institute (Growth)**: `http://allen.localhost:8099/coaching/login`
+  - Admin: `admin@allen.coach.com`
+- **Career Power (Starter)**: `http://careerpower.localhost:8099/coaching/login`
+  - Admin: `admin@careerpower.coach.com`
+
+### Key Routes (after login)
+| Route | Purpose |
+|---|---|
+| `/coaching/admin/dashboard` | Center dashboard (students, batches, plan) |
+| `/coaching/admin/students/import` | CSV student import (gated by plan) |
+| `/coaching/admin/batches/new` | Create batch (gated by plan) |
+| `/coaching/admin/analytics` | Cohort performance & readiness |
+| `/coaching/admin/upgrade` | Plan comparison & upgrade |
+
+### Production (after Render DB seed)
+- **Allen**: `https://allen.charvakit.com/coaching/login`
+- **Career Power**: `https://careerpower.charvakit.com/coaching/login`

@@ -832,6 +832,58 @@ async def api_coaching_subscription_upgrade(request: Request):
 
 
 
+
+
+@app.post("/api/coaching/student/upgrade")
+async def api_coaching_student_upgrade(request: Request):
+    """Upgrade individual coaching student plan (dev direct activate)."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    from pricing_config import COACHING_STUDENT_PLANS
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    student_id = (body.get("student_id") or "").strip()
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    if not student_id or plan_id not in COACHING_STUDENT_PLANS or plan_id == "free":
+        return JSONResponse({"error": "Invalid student_id or plan_id"}, status_code=400)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "INSERT INTO charvak_coaching_student_plans (student_id, center_id, plan, plan_started_at, plan_expires_at, is_active) "
+            "VALUES (%s, %s, %s, NOW(), NOW() + INTERVAL '30 days', TRUE) "
+            "ON CONFLICT (student_id, center_id) DO UPDATE SET "
+            "plan = EXCLUDED.plan, plan_started_at = NOW(), plan_expires_at = NOW() + INTERVAL '30 days', is_active = TRUE",
+            (student_id, center["center_id"], plan_id)
+        )
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+    return JSONResponse({
+        "ok": True,
+        "student_id": student_id,
+        "plan_id": plan_id,
+        "plan_name": COACHING_STUDENT_PLANS[plan_id]["name"],
+        "price_inr": COACHING_STUDENT_PLANS[plan_id]["price_inr"],
+    })
+
+
 @app.get("/coaching/admin/analytics", response_class=HTMLResponse)
 async def coaching_admin_analytics(request: Request):
     """Coaching center analytics page."""
