@@ -427,23 +427,45 @@ async def college_portal_middleware(request: Request, call_next):
 # ============================================================
 @app.middleware("http")
 async def coaching_portal_middleware(request: Request, call_next):
-    """Resolve coaching center from subdomain (allen.charvakit.com -> allen)."""
+    """Resolve coaching center from subdomain, ?center=, path /coaching/<slug>/..., or cookie."""
     host = request.headers.get("host", "").lower()
     request.state.coaching_center = None
-    
+
     if not host:
         return await call_next(request)
-    
+
     parts = host.split(":")[0].split(".")
     subdomain = ""
     if len(parts) >= 3 and parts[-2] == "charvakit" and parts[-1] == "com":
         subdomain = parts[0]
     elif len(parts) >= 2 and parts[-1] == "localhost":
         subdomain = parts[0]
-    
-    if subdomain in ("www", "app", "api", "admin", "acet", "gec", "svr", ""):
+
+    # SESSION 159: Fallback resolution for production without extra DNS (e.g. onrender.com)
+    slug_candidate = subdomain
+
+    path = request.url.path or ""
+    if path.startswith("/coaching/"):
+        segs = [s for s in path.split("/") if s]
+        if len(segs) >= 2 and segs[0] == "coaching":
+            second = segs[1]
+            if second not in ("login", "logout", "auth", "admin", "student", "student-suite"):
+                slug_candidate = second
+
+    q_center = (request.query_params.get("center") or request.query_params.get("slug") or "").strip().lower()
+    if q_center:
+        slug_candidate = q_center
+
+    generic_hosts = ("www", "app", "api", "admin", "acet", "gec", "svr", "", "charvakit-website", "charvakit")
+    if slug_candidate in generic_hosts:
+        cookie_slug = (request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if cookie_slug:
+            slug_candidate = cookie_slug
+
+    if slug_candidate in generic_hosts:
         return await call_next(request)
-    
+
+    slug_to_cookie = None
     try:
         from database import db as _coach_db
         _conn = _coach_db.get_connection()
@@ -453,7 +475,7 @@ async def coaching_portal_middleware(request: Request, call_next):
                    student_limit, batch_limit, is_active, plan_expires_at, trial_ends_at
             FROM charvak_coaching_centers
             WHERE slug = %s AND is_active = TRUE
-        """, (subdomain,))
+        """, (slug_candidate,))
         _row = _cur.fetchone()
         _cur.close()
         _conn.close()
@@ -471,11 +493,21 @@ async def coaching_portal_middleware(request: Request, call_next):
                 "plan_expires_at": _row[9],
                 "trial_ends_at": _row[10],
             }
+            slug_to_cookie = _row[1]
     except Exception:
         pass
-    
-    return await call_next(request)
 
+    response = await call_next(request)
+    if slug_to_cookie:
+        response.set_cookie(
+            "coaching_center_slug",
+            slug_to_cookie,
+            max_age=7 * 24 * 3600,
+            httponly=True,
+            samesite="lax",
+            secure=("localhost" not in host),
+        )
+    return response
 
 
 @app.get("/college/test", response_class=HTMLResponse)
@@ -584,6 +616,33 @@ async def coaching_login_request(request: Request):
     from datetime import datetime, timedelta, timezone
     
     center = getattr(request.state, "coaching_center", None)
+
+    # SESSION 159: fallback center resolution from form field / query / cookie
+    if not center:
+        form_pre = await request.form()
+        _slug = (form_pre.get("center") or request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                from database import db as _fallback_db
+                _fc = _fallback_db.get_connection()
+                _fcur = _fc.cursor()
+                _fcur.execute("""
+                    SELECT center_id, slug, name, tagline, primary_color, plan,
+                           student_limit, batch_limit, is_active
+                    FROM charvak_coaching_centers
+                    WHERE slug = %s AND is_active = TRUE
+                """, (_slug,))
+                _fr = _fcur.fetchone()
+                _fcur.close()
+                _fc.close()
+                if _fr:
+                    center = {
+                        "center_id": _fr[0], "slug": _fr[1], "name": _fr[2], "tagline": _fr[3],
+                        "primary_color": _fr[4], "plan": _fr[5], "student_limit": _fr[6],
+                        "batch_limit": _fr[7], "is_active": _fr[8],
+                    }
+            except Exception:
+                pass
     if not center:
         return RedirectResponse("/coaching/login?error=no_center", 302)
     
@@ -617,9 +676,13 @@ async def coaching_login_request(request: Request):
         )
         conn.commit()
         
-        host = request.headers.get("host", center["slug"] + ".charvakit.com")
-        scheme = request.url.scheme
-        magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token
+        host = (request.headers.get("x-forwarded-host")
+                or request.headers.get("host")
+                or (center["slug"] + ".charvakit.com"))
+        scheme = (request.headers.get("x-forwarded-proto")
+                  or request.url.scheme
+                  or "https")
+        magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token + "?center=" + center["slug"]
         
         print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
         
@@ -639,6 +702,32 @@ async def coaching_auth_verify(request: Request, token: str):
     from datetime import datetime, timezone, timedelta
     
     center = getattr(request.state, "coaching_center", None)
+
+    # SESSION 159: fallback center resolution from query/cookie
+    if not center:
+        _slug = (request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                from database import db as _fallback_db
+                _fc = _fallback_db.get_connection()
+                _fcur = _fc.cursor()
+                _fcur.execute("""
+                    SELECT center_id, slug, name, tagline, primary_color, plan,
+                           student_limit, batch_limit, is_active
+                    FROM charvak_coaching_centers
+                    WHERE slug = %s AND is_active = TRUE
+                """, (_slug,))
+                _fr = _fcur.fetchone()
+                _fcur.close()
+                _fc.close()
+                if _fr:
+                    center = {
+                        "center_id": _fr[0], "slug": _fr[1], "name": _fr[2], "tagline": _fr[3],
+                        "primary_color": _fr[4], "plan": _fr[5], "student_limit": _fr[6],
+                        "batch_limit": _fr[7], "is_active": _fr[8],
+                    }
+            except Exception:
+                pass
     if not center:
         return RedirectResponse("/coaching/login?error=no_center", 302)
     

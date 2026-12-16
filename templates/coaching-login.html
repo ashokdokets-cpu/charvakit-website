@@ -76,6 +76,11 @@ function sendCoachingLoginLink() {
     // Use fetch with FormData — bypasses any form interceptor
     var formData = new FormData();
     formData.append('email', email);
+    var params = new URLSearchParams(window.location.search);
+    var centerParam = params.get('center');
+    if (centerParam) {
+        formData.append('center', centerParam);
+    }
     
     fetch('/coaching/login/request', {
         method: 'POST',
@@ -86,9 +91,9 @@ function sendCoachingLoginLink() {
         console.log('[coaching-login] Response status:', response.status, 'type:', response.type);
         // 302 (opaqueredirect) or 0 — redirect happened server-side
         if (response.status === 0 || response.status === 302 || response.type === 'opaqueredirect') {
-            window.location.href = '/coaching/login?sent=1';
+            window.location.href = '/coaching/login?sent=1' + (centerParam ? '&center=' + encodeURIComponent(centerParam) : '');
         } else if (response.ok) {
-            window.location.href = '/coaching/login?sent=1';
+            window.location.href = '/coaching/login?sent=1' + (centerParam ? '&center=' + encodeURIComponent(centerParam) : '');
         } else {
             throw new Error('HTTP ' + response.status);
         }
