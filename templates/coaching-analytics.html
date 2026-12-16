@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }} — Analytics{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1150px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }}; font-weight: 800;">{{ center.name }} Analytics</h1>
+            <p class="text-muted mb-0">{{ center.plan|title }} Plan &middot; Cohort Performance & Readiness</p>
+        </div>
+        <a href="/coaching/admin/dashboard" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Total Students</div>
+                    <div class="display-6 fw-bold">{{ total_students }}</div>
+                    <div class="text-muted small">enrolled in batches</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Assessments Taken</div>
+                    <div class="display-6 fw-bold">{{ total_assessments }}</div>
+                    <div class="text-muted small">across cohort</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Avg Score</div>
+                    <div class="display-6 fw-bold">{{ avg_score }}%</div>
+                    <div class="text-muted small">mean percentage</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase mb-1">Certificates Issued</div>
+                    <div class="display-6 fw-bold">{{ total_certs }}</div>
+                    <div class="text-muted small">verified certs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Summary -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2">
+            <h2 class="h5 fw-bold mb-0">Batch Summary</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead style="background: #f8fafc;">
+                    <tr>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Batch</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Exam</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Enrolled</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Capacity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in batches %}
+                    <tr>
+                        <td class="px-4 py-3"><strong>{{ b.name }}</strong></td>
+                        <td class="px-4 py-3">{{ b.exam_type or 'General' }}</td>
+                        <td class="px-4 py-3">{{ b.enrolled }}</td>
+                        <td class="px-4 py-3">{{ b.student_limit }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if batches|length == 0 %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No batches created yet.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Student Performance -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pt-4 pb-2">
+            <h2 class="h5 fw-bold mb-0">Student Performance</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead style="background: #f8fafc;">
+                    <tr>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Student</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Email</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Assessments</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Avg Score</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Certificates</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td class="px-4 py-3"><strong>{{ s.name }}</strong></td>
+                        <td class="px-4 py-3">{{ s.email }}</td>
+                        <td class="px-4 py-3">{{ s.assessments }}</td>
+                        <td class="px-4 py-3">{{ s.avg_pct }}%</td>
+                        <td class="px-4 py-3">{{ s.certs }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if students|length == 0 %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No students enrolled yet. Import students to see analytics.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

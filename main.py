@@ -830,6 +830,109 @@ async def api_coaching_subscription_upgrade(request: Request):
     })
 
 
+
+
+@app.get("/coaching/admin/analytics", response_class=HTMLResponse)
+async def coaching_admin_analytics(request: Request):
+    """Coaching center analytics page."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return RedirectResponse("/coaching/login", 302)
+
+    admin = get_coaching_admin_from_session(request)
+    if not admin or admin.get("center_id") != center["center_id"]:
+        return RedirectResponse("/coaching/login", 302)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        # Batches with student counts
+        cur.execute("""
+            SELECT b.batch_id, b.name, b.exam_type, b.student_limit,
+                   COUNT(DISTINCT bs.student_id) AS enrolled
+            FROM charvak_coaching_batches b
+            LEFT JOIN charvak_coaching_batch_students bs ON bs.batch_id = b.batch_id
+            WHERE b.center_id = %s
+            GROUP BY b.batch_id, b.name, b.exam_type, b.student_limit, b.created_at
+            ORDER BY b.created_at DESC
+        """, (center["center_id"],))
+        batches = [
+            {"batch_id": r[0], "name": r[1], "exam_type": r[2], "student_limit": r[3], "enrolled": r[4]}
+            for r in cur.fetchall()
+        ]
+
+        # Total students in center
+        cur.execute("""
+            SELECT COUNT(DISTINCT bs.student_id)
+            FROM charvak_coaching_batch_students bs
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            WHERE b.center_id = %s
+        """, (center["center_id"],))
+        total_students = cur.fetchone()[0] or 0
+
+        # Assessments taken by center students
+        cur.execute("""
+            SELECT COUNT(*), COALESCE(AVG(ar.percentage), 0)
+            FROM charvak_assessment_results ar
+            JOIN charvak_students s ON LOWER(s.email) = LOWER(ar.email)
+            JOIN charvak_coaching_batch_students bs ON bs.student_id = s.student_id
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            WHERE b.center_id = %s
+        """, (center["center_id"],))
+        row = cur.fetchone()
+        total_assessments = row[0] or 0
+        avg_score = round(float(row[1] or 0), 1)
+
+        # Certificates issued to center students
+        cur.execute("""
+            SELECT COUNT(*)
+            FROM charvak_career_certifications c
+            JOIN charvak_coaching_batch_students bs ON bs.student_id = c.student_id
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            WHERE b.center_id = %s
+        """, (center["center_id"],))
+        total_certs = cur.fetchone()[0] or 0
+
+        # Enrolled students list with per-student stats
+        cur.execute("""
+            SELECT s.student_id, s.name, s.email,
+                   COUNT(DISTINCT ar.result_id) AS assessments,
+                   COALESCE(ROUND(AVG(ar.percentage)::numeric, 1), 0) AS avg_pct,
+                   COUNT(DISTINCT c.cert_id) AS certs
+            FROM charvak_students s
+            JOIN charvak_coaching_batch_students bs ON bs.student_id = s.student_id
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            LEFT JOIN charvak_assessment_results ar ON LOWER(ar.email) = LOWER(s.email)
+            LEFT JOIN charvak_career_certifications c ON c.student_id = s.student_id
+            WHERE b.center_id = %s
+            GROUP BY s.student_id, s.name, s.email
+            ORDER BY s.name
+            LIMIT 100
+        """, (center["center_id"],))
+        students = [
+            {"student_id": r[0], "name": r[1], "email": r[2], "assessments": r[3], "avg_pct": float(r[4] or 0), "certs": r[5]}
+            for r in cur.fetchall()
+        ]
+    finally:
+        cur.close()
+        conn.close()
+
+    return templates.TemplateResponse("coaching-analytics.html", {
+        "request": request,
+        "center": center,
+        "admin": admin,
+        "batches": batches,
+        "students": students,
+        "total_students": total_students,
+        "total_assessments": total_assessments,
+        "avg_score": avg_score,
+        "total_certs": total_certs,
+    })
+
+
 @app.get("/coaching/admin/upgrade", response_class=HTMLResponse)
 async def coaching_admin_upgrade(request: Request):
     """Coaching center upgrade page with plan comparison."""
