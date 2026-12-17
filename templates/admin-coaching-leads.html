@@ -1,0 +1,61 @@
+﻿{% extends "base.html" %}
+{% block title %}Coaching Leads — Admin{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1200px;">
+    <h1 class="h3 fw-bold mb-4">Coaching Center Leads</h1>
+
+    <div class="table-responsive card border-0 shadow-sm">
+        <table class="table mb-0 align-middle">
+            <thead style="background:#f8fafc;">
+                <tr>
+                    <th class="px-3 py-3 small text-uppercase text-muted">ID</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Center</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Contact</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Email</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Phone</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">City</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Plan</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Status</th>
+                    <th class="px-3 py-3 small text-uppercase text-muted">Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in leads %}
+                <tr>
+                    <td class="px-3 py-3">{{ l.id }}</td>
+                    <td class="px-3 py-3 fw-bold">{{ l.center_name }}</td>
+                    <td class="px-3 py-3">{{ l.contact_name or '—' }}</td>
+                    <td class="px-3 py-3"><a href="mailto:{{ l.email }}">{{ l.email }}</a></td>
+                    <td class="px-3 py-3">{{ l.phone or '—' }}</td>
+                    <td class="px-3 py-3">{{ l.city or '—' }}</td>
+                    <td class="px-3 py-3">{{ l.plan_interest or '—' }}</td>
+                    <td class="px-3 py-3">
+                        <select class="form-select form-select-sm" onchange="updateLeadStatus({{ l.id }}, this.value)">
+                            <option value="new" {% if l.status == 'new' %}selected{% endif %}>New</option>
+                            <option value="contacted" {% if l.status == 'contacted' %}selected{% endif %}>Contacted</option>
+                            <option value="converted" {% if l.status == 'converted' %}selected{% endif %}>Converted</option>
+                        </select>
+                    </td>
+                    <td class="px-3 py-3 small text-muted">{{ l.created_at.strftime('%Y-%m-%d %H:%M') if l.created_at else '' }}</td>
+                </tr>
+                {% endfor %}
+                {% if leads|length == 0 %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No leads yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function updateLeadStatus(leadId, status) {
+    fetch('/api/admin/coaching-leads/' + leadId + '/status', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status: status})
+    }).then(function(r){ return r.json(); }).then(function(d){
+        if (!d.ok) alert('Update failed: ' + (d.error || 'Unknown'));
+    }).catch(function(e){ alert('Error: ' + e); });
+}
+</script>
+{% endblock %}

@@ -3095,6 +3095,85 @@ async def pricing_page(request: Request):
 # ============================================================
 
 
+
+
+@app.get("/admin/coaching-leads", response_class=HTMLResponse)
+async def admin_coaching_leads_page(request: Request):
+    """Admin leads inbox for coaching centers."""
+    from database import db
+    from fastapi.responses import RedirectResponse
+
+    try:
+        require_admin(request)
+    except HTTPException:
+        return RedirectResponse(url="/admin-login?next=/admin/coaching-leads", status_code=302)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT id, center_name, contact_name, email, phone, city,
+                   plan_interest, message, status, created_at
+            FROM charvak_coaching_leads
+            ORDER BY id DESC
+            LIMIT 200
+        """)
+        leads = [
+            {"id": r[0], "center_name": r[1], "contact_name": r[2], "email": r[3],
+             "phone": r[4], "city": r[5], "plan_interest": r[6], "message": r[7],
+             "status": r[8], "created_at": r[9]}
+            for r in cur.fetchall()
+        ]
+    finally:
+        cur.close()
+        conn.close()
+
+    return templates.TemplateResponse("admin-coaching-leads.html", {
+        "request": request,
+        "leads": leads,
+    })
+
+
+@app.post("/api/admin/coaching-leads/{lead_id}/status")
+async def api_admin_coaching_lead_status(request: Request, lead_id: int):
+    """Update a coaching lead's status (new / contacted / converted)."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    import auth_utils
+
+    try:
+        require_admin(request)
+    except HTTPException:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    status = (body.get("status") or "").strip().lower()
+    if status not in ("new", "contacted", "converted"):
+        return JSONResponse({"error": "Invalid status"}, status_code=400)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("UPDATE charvak_coaching_leads SET status = %s WHERE id = %s RETURNING id", (status, lead_id))
+        row = cur.fetchone()
+        if not row:
+            return JSONResponse({"error": "Lead not found"}, status_code=404)
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+    return JSONResponse({"ok": True, "lead_id": lead_id, "status": status})
+
+
 @app.post("/api/coaching/leads")
 async def api_coaching_lead_capture(request: Request):
     """Capture 'Book Free Trial' lead from /for-coaching page."""
@@ -3137,6 +3216,21 @@ async def api_coaching_lead_capture(request: Request):
         conn.close()
 
     print(f"[COACHING LEAD] #{lead_id}: {center_name} / {email} / plan={plan_interest}", flush=True)
+
+    # SESSION 166: Notify hr@charvakit.com about new lead
+    try:
+        from email_engine import EmailEngine
+        _ee = EmailEngine()
+        _body = (
+            f"<p><strong>New Coaching Lead #{lead_id}</strong></p>"
+            f"<p>Center: {center_name}<br>Contact: {contact_name}<br>Email: {email}<br>"
+            f"Phone: {phone}<br>City: {city}<br>Plan: {plan_interest}<br>Message: {message}</p>"
+        )
+        _ee.send_email(to_email="hr@charvakit.com", subject=f"New Coaching Lead #{lead_id}: {center_name}", body=_body)
+        print(f"[COACHING LEAD EMAIL SENT] hr@charvakit.com", flush=True)
+    except Exception as _ee:
+        logger.warning(f"Coaching lead notification email failed: {_ee}")
+
     return JSONResponse({"ok": True, "lead_id": lead_id})
 
 
