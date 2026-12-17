@@ -231,3 +231,14 @@ Write-Host "  Lines: $((Get-Content DEMO_URLS.md).Count)"
 ### Production (after Render DB seed)
 - **Allen**: `https://allen.charvakit.com/coaching/login`
 - **Career Power**: `https://careerpower.charvakit.com/coaching/login`
+
+---
+
+## Session 162: Public Coaching Landing Page
+- **/for-coaching** — Public marketing page for coaching centers (plans Starter Rs 2,999 / Growth Rs 7,999 / Enterprise Rs 19,999, 14-day trial, live demo portal links)
+- **Live demo admin logins** (production, no DNS changes needed):
+  - Allen: `https://charvakit-website.onrender.com/coaching/login?center=allen` (`charvakit@gmail.com`)
+  - Career Power: `https://charvakit-website.onrender.com/coaching/login?center=careerpower` (`hr@charvakit.com`)
+- **Live demo student logins**:
+  - Allen: `https://charvakit-website.onrender.com/coaching/student/login?center=allen` (`ravi.kumar@allen-demo.com` / `priya.sharma@allen-demo.com`)
+  - Career Power: `https://charvakit-website.onrender.com/coaching/student/login?center=careerpower` (`amit.verma@cp-demo.com` / `neha.gupta@cp-demo.com`)

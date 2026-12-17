@@ -3060,6 +3060,43 @@ async def pricing_page(request: Request):
     return template_response("pricing.html", request, "Pricing - Charvak IT Consulting", pricing=_pricing_ctx)
 
 
+
+
+# ============================================================
+# SESSION 162: Public Coaching Center Landing Page
+# ============================================================
+@app.get("/for-coaching", response_class=HTMLResponse)
+async def for_coaching_page(request: Request):
+    """Public marketing landing page for coaching centers."""
+    from pricing_config import COACHING_PLANS, COACHING_STUDENT_PLANS
+
+    demo_centers = [
+        {
+            "slug": "allen",
+            "name": "Allen Career Institute",
+            "plan": "Growth",
+            "city": "Kota, Rajasthan",
+            "exams": "NEET · JEE · AIIMS",
+            "color": "#dc2626",
+        },
+        {
+            "slug": "careerpower",
+            "name": "Career Power",
+            "plan": "Starter",
+            "city": "Guntur, Andhra Pradesh",
+            "exams": "SSC CGL · IBPS PO · RRB NTPC",
+            "color": "#1e40af",
+        },
+    ]
+
+    return templates.TemplateResponse("for-coaching.html", {
+        "request": request,
+        "plans": COACHING_PLANS,
+        "student_plans": COACHING_STUDENT_PLANS,
+        "demo_centers": demo_centers,
+    })
+
+
 @app.get("/for-colleges", response_class=HTMLResponse)
 async def for_colleges_page(request: Request):
     """Session 140: TPO landing page. Public, no auth required."""

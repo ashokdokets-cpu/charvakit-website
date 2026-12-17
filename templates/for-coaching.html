@@ -1,0 +1,206 @@
+﻿{% extends "base.html" %}
+{% block title %}Charvak for Coaching Centers — Run Your Institute on Autopilot{% endblock %}
+{% block meta_description %}All-in-one coaching center management: batches, CSV student import, exam tracks, AI tutor, mock drives, certificates, and Razorpay billing. Free 14-day trial. Plans from Rs 2,999/month.{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="py-5" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: white;">
+    <div class="container py-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark fw-bold mb-3 px-3 py-2">For Coaching Institutes &amp; Training Centers</span>
+                <h1 class="display-4 fw-bold mb-3">Run Your Coaching Center on Autopilot</h1>
+                <p class="lead mb-4" style="opacity: 0.92;">
+                    Manage batches, import students via CSV in seconds, deliver exam-aligned assessments,
+                    AI tutoring, mock drives, and verified certificates — all under your own branded portal.
+                    Start with a <strong>14-day free trial</strong>. Plans from <strong>Rs 2,999/month</strong>.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="#plans" class="btn btn-warning btn-lg fw-bold px-4">See Plans &amp; Pricing</a>
+                    <a href="/contact?topic=coaching-trial" class="btn btn-outline-light btn-lg px-4">Book a Demo</a>
+                </div>
+                <div class="d-flex flex-wrap gap-4 small" style="opacity: 0.85;">
+                    <div>&#10003; 14-day free trial</div>
+                    <div>&#10003; No credit card needed</div>
+                    <div>&#10003; CSV bulk import</div>
+                    <div>&#10003; Razorpay billing</div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-lg" style="border-radius: 16px;">
+                    <div class="card-body p-4">
+                        <h2 class="h5 fw-bold mb-3">What's included in every plan</h2>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-2">&#10003; Branded center portal (your colors, your name)</li>
+                            <li class="mb-2">&#10003; Batch management with plan-based limits</li>
+                            <li class="mb-2">&#10003; One-click CSV student import</li>
+                            <li class="mb-2">&#10003; Exam-track subscriptions (JEE, NEET, SSC, Banking...)</li>
+                            <li class="mb-2">&#10003; Cohort analytics &amp; student performance</li>
+                            <li class="mb-2">&#10003; Individual student add-ons (Rs 99 / Rs 199)</li>
+                            <li class="mb-2">&#10003; Verified certificates &amp; readiness tracking</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Problem / Value -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="h1 fw-bold">Why coaching centers switch to Charvak</h2>
+            <p class="text-muted">Replace spreadsheets, WhatsApp groups, and scattered test tools with one operating system.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+                    <div class="fs-1 mb-2">&#128101;</div>
+                    <h3 class="h5 fw-bold">Admit 50 students in 30 seconds</h3>
+                    <p class="text-muted small mb-0">Upload a CSV with name + email. Students are created, assigned to the right batch, and ready for assessments immediately — no manual data entry.</p>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+                    <div class="fs-1 mb-2">&#128200;</div>
+                    <h3 class="h5 fw-bold">See exactly who is exam-ready</h3>
+                    <p class="text-muted small mb-0">Batch summary + student performance table shows assessments taken, average scores, and certificates issued — so you know where to intervene before results day.</p>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+                    <div class="fs-1 mb-2">&#128176;</div>
+                    <h3 class="h5 fw-bold">Monetize every serious student</h3>
+                    <p class="text-muted small mb-0">Students can upgrade themselves to Exam Prep (Rs 99/month) or All-Access (Rs 199/month) right from their portal — you earn extra revenue on top of your plan.</p>
+                </div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Plans -->
+<section id="plans" class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="h1 fw-bold">Simple monthly plans for coaching centers</h2>
+            <p class="text-muted">Every plan includes your own branded portal, CSV import, batch management, and analytics. Cancel anytime.</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            {% for plan_id, p in plans.items() %}
+            {% if plan_id != 'trial' %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100 {% if plan_id == 'growth' %}border border-2 border-primary{% endif %}" style="border-radius: 14px;">
+                    <div class="card-body p-4 d-flex flex-column">
+                        {% if plan_id == 'growth' %}
+                        <span class="badge bg-primary mb-2 align-self-start">Most Popular</span>
+                        {% endif %}
+                        <h3 class="h4 fw-bold mb-1">{{ p.name }}</h3>
+                        <p class="text-muted small mb-3">
+                            {% if plan_id == 'starter' %}For growing centers with 1–3 batches
+                            {% elif plan_id == 'growth' %}For established centers with 5–10 batches
+                            {% elif plan_id == 'enterprise' %}For large coaching chains and franchises
+                            {% endif %}
+                        </p>
+                        <div class="mb-3">
+                            <span class="display-5 fw-bold">{{ p.price_display }}</span>
+                            <span class="text-muted">/ month</span>
+                        </div>
+                        <ul class="list-unstyled small mb-4 flex-grow-1">
+                            <li class="mb-2">&#10003; <strong>{% if p.student_limit > 1000 %}Unlimited{% else %}{{ p.student_limit }}{% endif %}</strong> students</li>
+                            <li class="mb-2">&#10003; <strong>{% if p.batch_limit > 100 %}Unlimited{% else %}{{ p.batch_limit }}{% endif %}</strong> batches</li>
+                            <li class="mb-2">&#10003; <strong>{% if p.exam_limit > 100 %}Unlimited{% else %}{{ p.exam_limit }}{% endif %}</strong> exam tracks</li>
+                            <li class="mb-2">{% if p.features.ielts %}&#10003;{% else %}&#10007;{% endif %} IELTS Prep</li>
+                            <li class="mb-2">{% if p.features.advanced_assessments %}&#10003;{% else %}&#10007;{% endif %} Advanced Assessments</li>
+                            <li class="mb-2">{% if p.features.naac_reports %}&#10003;{% else %}&#10007;{% endif %} NAAC-style Reports</li>
+                            <li class="mb-2">{% if p.features.white_label %}&#10003;{% else %}&#10007;{% endif %} White-label Branding</li>
+                        </ul>
+                        <a href="/contact?topic=coaching-{{ plan_id }}"
+                           class="btn w-100 fw-bold {% if plan_id == 'growth' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                            Start Free Trial
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+            <p class="text-muted small mb-0">
+                All paid plans start with a <strong>14-day free trial</strong>: 10 students, 1 batch, 1 exam track.
+                Upgrade anytime via Razorpay inside your admin dashboard.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Student add-ons -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6">
+                <h2 class="h1 fw-bold mb-3">Student add-ons: extra revenue per learner</h2>
+                <p class="text-muted">
+                    Coaching students start on a generous Free tier. Serious aspirants can upgrade themselves
+                    directly from their student dashboard — and the payment goes through Razorpay to your center.
+                </p>
+            </div>
+            <div class="col-lg-6">
+                <div class="row g-3">
+                    {% for plan_id, sp in student_plans.items() %}
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100"><div class="card-body text-center p-3">
+                            <h3 class="h6 fw-bold mb-1">{{ sp.name }}</h3>
+                            <div class="h4 fw-bold mb-2">{% if sp.price_inr == 0 %}Free{% else %}Rs {{ sp.price_inr }}{% endif %}</div>
+                            <p class="small text-muted mb-0">
+                                {% if sp.ai_daily == -1 %}Unlimited{% else %}{{ sp.ai_daily }}{% endif %} AI/day ·
+                                {% if sp.mock_monthly > 100 %}Unlimited{% else %}{{ sp.mock_monthly }}{% endif %} mocks/mo
+                            </p>
+                        </div></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live demo centers -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="h1 fw-bold">See live demo portals</h2>
+            <p class="text-muted">These coaching centers are running on Charvak right now.</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            {% for c in demo_centers %}
+            <div class="col-md-5">
+                <div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h5 fw-bold mb-0" style="color: {{ c.color }};">{{ c.name }}</h3>
+                        <span class="badge bg-light text-dark border">{{ c.plan }} Plan</span>
+                    </div>
+                    <p class="text-muted small mb-2">{{ c.city }} &middot; {{ c.exams }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/coaching/login?center={{ c.slug }}" class="btn btn-sm btn-outline-dark">Admin Login</a>
+                        <a href="/coaching/student/login?center={{ c.slug }}" class="btn btn-sm btn-outline-secondary">Student Login</a>
+                    </div>
+                </div></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="py-5" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: white;">
+    <div class="container text-center py-3">
+        <h2 class="h1 fw-bold mb-3">Ready to modernize your coaching center?</h2>
+        <p class="lead mb-4" style="opacity: 0.9;">Start your 14-day free trial today. No contract. Cancel anytime.</p>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+            <a href="/contact?topic=coaching-trial" class="btn btn-warning btn-lg fw-bold px-5">Book Free Trial</a>
+            <a href="/pricing" class="btn btn-outline-light btn-lg px-4">Compare All Pricing</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
