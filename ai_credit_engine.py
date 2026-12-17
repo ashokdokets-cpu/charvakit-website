@@ -70,6 +70,7 @@ class AICreditEngine:
     }
 
     FEATURE_CREDITS = {
+        "career_certification": 5,  # Session 114: 5 credits for score 70-84 cert
         "ats_jd_score": 5,
         "resume_roast": 5,
         "skill_assessment": 10,
