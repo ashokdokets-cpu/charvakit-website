@@ -1,0 +1,56 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ student.name }} — {{ center.name }} Dashboard{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 1050px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1" style="color: {{ center.primary_color }}; font-weight: 800;">{{ student.name }}</h1>
+            <p class="text-muted mb-0">{{ center.name }} &middot; Plan: <strong class="text-capitalize">{{ plan_id|replace('_', ' ') }}</strong></p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/coaching/student/upgrade?center={{ center.slug }}" class="btn btn-sm btn-primary">Upgrade Plan</a>
+            <a href="/coaching/logout" class="btn btn-sm btn-outline-danger">Sign Out</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">AI Tutor (today)</div>
+                <div class="h4 fw-bold">{{ usage_ai.used }} / {% if usage_ai.limit == -1 %}&infin;{% else %}{{ usage_ai.limit }}{% endif %}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Practice (today)</div>
+                <div class="h4 fw-bold">{{ usage_practice.used }} / {% if usage_practice.limit == -1 %}&infin;{% else %}{{ usage_practice.limit }}{% endif %}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Mock Drives</div>
+                <div class="h4 fw-bold">{{ usage_mock.used }} / {% if usage_mock.limit == -1 %}&infin;{% else %}{{ usage_mock.limit }}{% endif %}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Certificates</div>
+                <div class="h4 fw-bold">{{ usage_cert.used }} / {% if usage_cert.limit == -1 %}&infin;{% else %}{{ usage_cert.limit }}{% endif %}</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-3">Your Plan Features</h2>
+            <ul class="list-unstyled mb-0">
+                <li class="mb-2">Exam tracks: <strong>{% if plan.exam_tracks > 100 %}All exams{% else %}{{ plan.exam_tracks }}{% endif %}</strong></li>
+                <li class="mb-2">Practice questions: <strong>{% if plan.practice_daily == -1 %}Unlimited{% else %}{{ plan.practice_daily }} / day{% endif %}</strong></li>
+                <li class="mb-2">AI messages: <strong>{% if plan.ai_daily == -1 %}Unlimited{% else %}{{ plan.ai_daily }} / day{% endif %}</strong></li>
+                <li class="mb-2">Mock drives: <strong>{% if plan.mock_monthly > 100 %}Unlimited{% else %}{{ plan.mock_monthly }} / month{% endif %}</strong></li>
+                <li class="mb-2">Verified certificates: <strong>{% if plan.certs_monthly > 100 %}Unlimited{% else %}{{ plan.certs_monthly }} / month{% endif %}</strong></li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

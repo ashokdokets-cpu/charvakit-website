@@ -575,6 +575,30 @@ def get_coaching_admin_from_session(request: Request):
         return None
 
 
+
+
+def get_coaching_student_from_session(request: Request):
+    """Get coaching student from cookie session. Returns dict or None."""
+    try:
+        import auth_utils, jwt
+        token = request.cookies.get(auth_utils.STUDENT_COOKIE)
+        if not token:
+            return None
+        payload = jwt.decode(token, auth_utils.SECRET_KEY, algorithms=["HS256"])
+        if payload.get("role") != "coaching_student":
+            return None
+        return {
+            "student_id": payload.get("sub"),
+            "email": payload.get("email"),
+            "name": payload.get("name"),
+            "center_slug": payload.get("center_slug"),
+            "center_id": payload.get("center_id"),
+            "role": "coaching_student",
+        }
+    except Exception:
+        return None
+
+
 def require_coaching_admin(request: Request):
     """Require coaching admin session. Raises 401 if missing."""
     from fastapi import HTTPException
@@ -597,6 +621,366 @@ register_coaching_batch_routes(
 # ============================================================
 # SESSION 153: Coaching center routes
 # ============================================================
+
+
+# ============================================================
+# SESSION 161: Coaching Student Portal (login + dashboard + upgrade)
+# ============================================================
+@app.get("/coaching/student/login", response_class=HTMLResponse)
+async def coaching_student_login_page(request: Request):
+    """Coaching student login page."""
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        # try query/cookie fallback
+        _slug = (request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                from database import db as _db
+                _conn = _db.get_connection(); _cur = _conn.cursor()
+                _cur.execute("SELECT center_id, slug, name, tagline, primary_color, plan, student_limit, batch_limit, is_active FROM charvak_coaching_centers WHERE slug=%s AND is_active=TRUE", (_slug,))
+                _r = _cur.fetchone(); _cur.close(); _conn.close()
+                if _r:
+                    center = {"center_id": _r[0], "slug": _r[1], "name": _r[2], "tagline": _r[3], "primary_color": _r[4], "plan": _r[5], "student_limit": _r[6], "batch_limit": _r[7], "is_active": _r[8]}
+            except Exception:
+                pass
+    if not center:
+        return template_response("coaching-student-login.html", request, "Coaching Student Login", center=None)
+    return template_response("coaching-student-login.html", request, center["name"] + " Student Login", center=center)
+
+
+@app.post("/coaching/student/login/request")
+async def coaching_student_login_request(request: Request):
+    """Send magic link for coaching student login."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils
+    from datetime import datetime, timedelta, timezone
+
+    form = await request.form()
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        _slug = (form.get("center") or request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                conn0 = db.get_connection(); cur0 = conn0.cursor()
+                cur0.execute("SELECT center_id, slug, name, tagline, primary_color, plan, student_limit, batch_limit, is_active FROM charvak_coaching_centers WHERE slug=%s AND is_active=TRUE", (_slug,))
+                r0 = cur0.fetchone(); cur0.close(); conn0.close()
+                if r0:
+                    center = {"center_id": r0[0], "slug": r0[1], "name": r0[2], "tagline": r0[3], "primary_color": r0[4], "plan": r0[5], "student_limit": r0[6], "batch_limit": r0[7], "is_active": r0[8]}
+            except Exception:
+                pass
+
+    if not center:
+        return RedirectResponse("/coaching/student/login?error=no_center", 302)
+
+    email = (form.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        return RedirectResponse("/coaching/student/login?error=invalid_email", 302)
+
+    conn = db.get_connection(); cur = conn.cursor()
+    try:
+        # Must be a student under this center & enrolled in a coaching batch
+        cur.execute("""
+            SELECT s.student_id, s.name
+            FROM charvak_students s
+            JOIN charvak_coaching_batch_students bs ON bs.student_id = s.student_id
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            WHERE b.center_id = %s AND LOWER(s.email) = %s
+            LIMIT 1
+        """, (center["center_id"], email))
+        row = cur.fetchone()
+        if not row:
+            return RedirectResponse("/coaching/student/login?error=not_student", 302)
+        student_id, student_name = row
+
+        raw_token = auth_utils.create_student_magic_token()
+        token_hash = auth_utils.hash_token(raw_token)
+        expires = datetime.now(timezone.utc) + timedelta(minutes=15)
+        cur.execute(
+            "INSERT INTO charvak_student_auth_tokens (token_hash, email, expires_at) VALUES (%s, %s, %s)",
+            (token_hash, email, expires)
+        )
+        conn.commit()
+
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or (center["slug"] + ".charvakit.com")
+        scheme = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+        magic_url = f"{scheme}://{host}/coaching/student/auth/{raw_token}?center={center['slug']}"
+        print(f"[COACHING STUDENT MAGIC LINK] {email} -> {magic_url}", flush=True)
+        return RedirectResponse(f"/coaching/student/login?sent=1&center={center['slug']}", 302)
+    finally:
+        cur.close(); conn.close()
+
+
+@app.get("/coaching/student/auth/{token}")
+async def coaching_student_auth_verify(request: Request, token: str):
+    """Verify coaching student magic link, set session cookie."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    import auth_utils, jwt
+    from datetime import datetime, timezone, timedelta
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        _slug = (request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                conn0 = db.get_connection(); cur0 = conn0.cursor()
+                cur0.execute("SELECT center_id, slug, name, tagline, primary_color, plan, student_limit, batch_limit, is_active FROM charvak_coaching_centers WHERE slug=%s AND is_active=TRUE", (_slug,))
+                r0 = cur0.fetchone(); cur0.close(); conn0.close()
+                if r0:
+                    center = {"center_id": r0[0], "slug": r0[1], "name": r0[2], "tagline": r0[3], "primary_color": r0[4], "plan": r0[5], "student_limit": r0[6], "batch_limit": r0[7], "is_active": r0[8]}
+            except Exception:
+                pass
+    if not center:
+        return RedirectResponse("/coaching/student/login?error=no_center", 302)
+
+    token_hash = auth_utils.hash_token(token)
+    conn = db.get_connection(); cur = conn.cursor()
+    try:
+        cur.execute("SELECT email, expires_at, used_at FROM charvak_student_auth_tokens WHERE token_hash=%s", (token_hash,))
+        trow = cur.fetchone()
+        if not trow or trow[2] is not None or trow[1] < datetime.now(timezone.utc):
+            return RedirectResponse("/coaching/student/login?error=invalid_token", 302)
+        email = trow[0].lower()
+
+        cur.execute("""
+            SELECT s.student_id, s.name
+            FROM charvak_students s
+            JOIN charvak_coaching_batch_students bs ON bs.student_id = s.student_id
+            JOIN charvak_coaching_batches b ON b.batch_id = bs.batch_id
+            WHERE b.center_id = %s AND LOWER(s.email) = %s
+            LIMIT 1
+        """, (center["center_id"], email))
+        srow = cur.fetchone()
+        if not srow:
+            return RedirectResponse("/coaching/student/login?error=not_student", 302)
+        student_id, student_name = srow
+
+        cur.execute("UPDATE charvak_student_auth_tokens SET used_at = NOW() WHERE token_hash=%s", (token_hash,))
+        conn.commit()
+
+        payload = {
+            "sub": student_id, "email": email, "name": student_name,
+            "role": "coaching_student",
+            "center_slug": center["slug"], "center_id": center["center_id"],
+            "exp": datetime.now(timezone.utc) + timedelta(days=30),
+        }
+        session_token = jwt.encode(payload, auth_utils.SECRET_KEY, algorithm="HS256")
+        response = RedirectResponse(f"/coaching/student/dashboard?center={center['slug']}", 302)
+        _is_local = "localhost" in str(request.url.hostname or "").lower()
+        response.set_cookie(auth_utils.STUDENT_COOKIE, session_token, httponly=True, secure=(not _is_local), samesite="lax", max_age=30 * 24 * 3600)
+        return response
+    finally:
+        cur.close(); conn.close()
+
+
+@app.get("/coaching/student/dashboard", response_class=HTMLResponse)
+async def coaching_student_dashboard(request: Request):
+    """Coaching student dashboard with plan + usage."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    from coaching_gates import get_student_plan, can_use_student_feature
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        _slug = (request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                conn0 = db.get_connection(); cur0 = conn0.cursor()
+                cur0.execute("SELECT center_id, slug, name, tagline, primary_color, plan, student_limit, batch_limit, is_active FROM charvak_coaching_centers WHERE slug=%s AND is_active=TRUE", (_slug,))
+                r0 = cur0.fetchone(); cur0.close(); conn0.close()
+                if r0:
+                    center = {"center_id": r0[0], "slug": r0[1], "name": r0[2], "tagline": r0[3], "primary_color": r0[4], "plan": r0[5], "student_limit": r0[6], "batch_limit": r0[7], "is_active": r0[8]}
+            except Exception:
+                pass
+    if not center:
+        return RedirectResponse("/coaching/student/login", 302)
+
+    student = get_coaching_student_from_session(request)
+    if not student or student.get("center_id") != center["center_id"]:
+        return RedirectResponse(f"/coaching/student/login?center={center['slug']}", 302)
+
+    plan_info = get_student_plan(student["student_id"], center["center_id"])
+    usage_ai = can_use_student_feature(student["student_id"], center["center_id"], "ai_messages")
+    usage_practice = can_use_student_feature(student["student_id"], center["center_id"], "practice_questions")
+    usage_mock = can_use_student_feature(student["student_id"], center["center_id"], "mock_drives")
+    usage_cert = can_use_student_feature(student["student_id"], center["center_id"], "certificates")
+
+    return templates.TemplateResponse("coaching-student-dashboard.html", {
+        "request": request,
+        "center": center,
+        "student": student,
+        "plan_id": plan_info["plan_id"],
+        "plan": plan_info["plan"],
+        "usage_ai": usage_ai,
+        "usage_practice": usage_practice,
+        "usage_mock": usage_mock,
+        "usage_cert": usage_cert,
+    })
+
+
+@app.get("/coaching/student/upgrade", response_class=HTMLResponse)
+async def coaching_student_upgrade(request: Request):
+    """Coaching student plan upgrade page (Free / Exam Prep Rs 99 / All-Access Rs 199)."""
+    from fastapi.responses import RedirectResponse
+    from database import db
+    from pricing_config import COACHING_STUDENT_PLANS
+    from coaching_gates import get_student_plan
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        _slug = (request.query_params.get("center") or request.cookies.get("coaching_center_slug") or "").strip().lower()
+        if _slug:
+            try:
+                conn0 = db.get_connection(); cur0 = conn0.cursor()
+                cur0.execute("SELECT center_id, slug, name, tagline, primary_color, plan, student_limit, batch_limit, is_active FROM charvak_coaching_centers WHERE slug=%s AND is_active=TRUE", (_slug,))
+                r0 = cur0.fetchone(); cur0.close(); conn0.close()
+                if r0:
+                    center = {"center_id": r0[0], "slug": r0[1], "name": r0[2], "tagline": r0[3], "primary_color": r0[4], "plan": r0[5], "student_limit": r0[6], "batch_limit": r0[7], "is_active": r0[8]}
+            except Exception:
+                pass
+    if not center:
+        return RedirectResponse("/coaching/student/login", 302)
+
+    student = get_coaching_student_from_session(request)
+    if not student or student.get("center_id") != center["center_id"]:
+        return RedirectResponse(f"/coaching/student/login?center={center['slug']}", 302)
+
+    plan_info = get_student_plan(student["student_id"], center["center_id"])
+    return templates.TemplateResponse("coaching-student-upgrade.html", {
+        "request": request,
+        "center": center,
+        "student": student,
+        "plans": COACHING_STUDENT_PLANS,
+        "current_plan": plan_info["plan_id"],
+        "upgraded": request.query_params.get("upgraded", ""),
+    })
+
+
+@app.post("/api/coaching/student/create-order")
+async def api_coaching_student_create_order(request: Request):
+    """Create Razorpay order for individual coaching student plan."""
+    from fastapi.responses import JSONResponse
+    from pricing_config import COACHING_STUDENT_PLANS
+    import payment_engine as pe_mod
+    import os, secrets as _secrets
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+    student = get_coaching_student_from_session(request)
+    if not student or student.get("center_id") != center["center_id"]:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form(); body = dict(form)
+
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    if plan_id not in COACHING_STUDENT_PLANS or plan_id == "free":
+        return JSONResponse({"error": "Invalid plan_id"}, status_code=400)
+
+    plan = COACHING_STUDENT_PLANS[plan_id]
+    amount_paise = int(plan["price_inr"]) * 100
+    if amount_paise <= 0:
+        return JSONResponse({"error": "Plan has no payable amount"}, status_code=400)
+
+    pe = pe_mod.payment_engine
+    if not pe.is_ready().get("razorpay"):
+        return JSONResponse({"error": "Razorpay not configured"}, status_code=503)
+
+    order = pe.create_razorpay_order(
+        amount_inr=amount_paise,
+        receipt="coachstu_" + _secrets.token_hex(6),
+        notes={
+            "type": "coaching_student",
+            "plan_id": plan_id,
+            "student_id": student["student_id"],
+            "center_id": center["center_id"],
+            "center_slug": center["slug"],
+            "email": student.get("email", ""),
+        },
+    )
+    if order.get("status") == "error" or not order.get("order_id"):
+        return JSONResponse({"error": order.get("message", "Order creation failed")}, status_code=400)
+
+    return JSONResponse({
+        "ok": True,
+        "plan_id": plan_id,
+        "plan_name": plan["name"],
+        "amount_paise": amount_paise,
+        "currency": "INR",
+        "order_id": order.get("order_id"),
+        "key_id": os.getenv("RAZORPAY_KEY_ID", ""),
+        "center_name": center.get("name", ""),
+        "student_email": student.get("email", ""),
+        "description": f"{plan['name']} Plan — {center.get('name','')}",
+    })
+
+
+@app.post("/api/coaching/student/verify")
+async def api_coaching_student_verify(request: Request):
+    """Verify Razorpay payment for coaching student and activate plan."""
+    from fastapi.responses import JSONResponse
+    from database import db
+    from pricing_config import COACHING_STUDENT_PLANS
+    import payment_engine as pe_mod
+
+    center = getattr(request.state, "coaching_center", None)
+    if not center:
+        return JSONResponse({"error": "No coaching center context"}, status_code=400)
+    student = get_coaching_student_from_session(request)
+    if not student or student.get("center_id") != center["center_id"]:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form(); body = dict(form)
+
+    plan_id = (body.get("plan_id") or "").strip().lower()
+    payment_id = (body.get("razorpay_payment_id") or "").strip()
+    order_id = (body.get("razorpay_order_id") or "").strip()
+    signature = (body.get("razorpay_signature") or "").strip()
+
+    if plan_id not in COACHING_STUDENT_PLANS or plan_id == "free":
+        return JSONResponse({"error": "Invalid plan_id"}, status_code=400)
+    if not (payment_id and order_id and signature):
+        return JSONResponse({"error": "Missing Razorpay fields"}, status_code=400)
+
+    pe = pe_mod.payment_engine
+    verify = pe.verify_razorpay_payment(payment_id, order_id, signature)
+    if not verify.get("verified"):
+        return JSONResponse({"error": "Signature verification failed"}, status_code=402)
+
+    conn = db.get_connection(); cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO charvak_coaching_student_plans
+              (student_id, center_id, plan, plan_started_at, plan_expires_at, is_active)
+            VALUES (%s, %s, %s, NOW(), NOW() + INTERVAL '30 days', TRUE)
+            ON CONFLICT (student_id, center_id) DO UPDATE SET
+              plan = EXCLUDED.plan,
+              plan_started_at = NOW(),
+              plan_expires_at = NOW() + INTERVAL '30 days',
+              is_active = TRUE
+        """, (student["student_id"], center["center_id"], plan_id))
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close(); conn.close()
+
+    return JSONResponse({
+        "ok": True,
+        "plan_id": plan_id,
+        "plan_name": COACHING_STUDENT_PLANS[plan_id]["name"],
+        "redirect_url": "/coaching/student/upgrade?upgraded=" + plan_id,
+    })
+
+
 @app.get("/coaching/login", response_class=HTMLResponse)
 async def coaching_login_page(request: Request):
     """Coaching center login page."""
@@ -7892,7 +8276,33 @@ async def razorpay_webhook(request: Request):
         if plan == "free":
             return JSONResponse({"status": "ignored", "message": "free plan has no payment"})
 
-        # --- SESSION 160: coaching_admin plan branch ---
+                # --- SESSION 161: coaching_student plan branch ---
+        if (notes.get("type") or "") == "coaching_student":
+            try:
+                plan_id = (notes.get("plan_id") or "").strip().lower()
+                student_id = (notes.get("student_id") or "").strip()
+                center_id = (notes.get("center_id") or "").strip()
+                from pricing_config import COACHING_STUDENT_PLANS
+                if plan_id in COACHING_STUDENT_PLANS and student_id and center_id:
+                    conn3 = db.get_connection(); cur3 = conn3.cursor()
+                    cur3.execute("""
+                        INSERT INTO charvak_coaching_student_plans
+                          (student_id, center_id, plan, plan_started_at, plan_expires_at, is_active)
+                        VALUES (%s, %s, %s, NOW(), NOW() + INTERVAL '30 days', TRUE)
+                        ON CONFLICT (student_id, center_id) DO UPDATE SET
+                          plan = EXCLUDED.plan,
+                          plan_started_at = NOW(),
+                          plan_expires_at = NOW() + INTERVAL '30 days',
+                          is_active = TRUE
+                    """, (student_id, center_id, plan_id))
+                    conn3.commit(); cur3.close(); conn3.close()
+                    logger.info(f"Razorpay webhook: coaching student {student_id} upgraded to {plan_id}")
+                    return JSONResponse({"status": "success", "payment_id": payment_id, "coaching_student": True})
+            except Exception as ce:
+                logger.error(f"Razorpay webhook: coaching_student branch failed: {ce}", exc_info=True)
+                return JSONResponse({"status": "error", "message": "coaching_student processing failed"}, status_code=200)
+
+# --- SESSION 160: coaching_admin plan branch ---
         if (notes.get("type") or "") == "coaching_admin":
             try:
                 plan_id = (notes.get("plan_id") or "").strip().lower()

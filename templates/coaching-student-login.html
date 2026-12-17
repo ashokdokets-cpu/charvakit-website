@@ -1,0 +1,81 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ center.name if center else "Coaching Center" }} - Student Login{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 480px;">
+    <div class="text-center mb-4">
+        {% if center %}
+            <h1 class="h3 fw-bold" style="color: {{ center.primary_color or '#1e40af' }};">{{ center.name }}</h1>
+            <p class="text-muted">Student Portal</p>
+        {% else %}
+            <h1 class="h3 fw-bold">Coaching Student Login</h1>
+            <p class="text-muted">Sign in with your enrolled email</p>
+        {% endif %}
+    </div>
+
+    {% if request.query_params.get('sent') %}
+    <div class="alert alert-success">&#9989; Login link sent! Check your email (or server logs in local mode).</div>
+    {% endif %}
+    {% if request.query_params.get('error') %}
+    <div class="alert alert-danger">
+        {% if request.query_params.get('error') == 'not_student' %}Email is not enrolled in a batch for this center
+        {% elif request.query_params.get('error') == 'invalid_token' %}Login link is invalid or expired
+        {% elif request.query_params.get('error') == 'no_center' %}Center context missing. Use ?center=&lt;slug&gt;.
+        {% else %}Login failed. Please try again.
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <label class="form-label fw-bold" for="coachingStudentEmailInput">Your Enrolled Email</label>
+                <input type="email" id="coachingStudentEmailInput" class="form-control form-control-lg"
+                       placeholder="you@example.com" autofocus>
+            </div>
+            <button type="button" id="coachingStudentSendBtn" class="btn btn-lg w-100 fw-bold"
+                    style="background: {{ center.primary_color or '#1e40af' }}; color: white;"
+                    onclick="sendCoachingStudentLoginLink()">
+                Send Login Link
+            </button>
+            <div id="coachingStudentLoginStatus" class="mt-3" style="display:none;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function sendCoachingStudentLoginLink() {
+    var emailInput = document.getElementById('coachingStudentEmailInput');
+    var statusDiv = document.getElementById('coachingStudentLoginStatus');
+    var btn = document.getElementById('coachingStudentSendBtn');
+    var email = (emailInput.value || '').trim();
+    if (!email || email.indexOf('@') === -1) {
+        statusDiv.style.display = 'block'; statusDiv.className = 'alert alert-danger mt-3';
+        statusDiv.textContent = 'Please enter a valid email address'; return;
+    }
+    btn.disabled = true; btn.textContent = 'Sending...';
+    statusDiv.style.display = 'block'; statusDiv.className = 'alert alert-info mt-3';
+    statusDiv.textContent = 'Sending login link...';
+
+    var formData = new FormData();
+    formData.append('email', email);
+    var params = new URLSearchParams(window.location.search);
+    var centerParam = params.get('center');
+    if (centerParam) formData.append('center', centerParam);
+
+    fetch('/coaching/student/login/request', {
+        method: 'POST', body: formData, credentials: 'same-origin', redirect: 'manual'
+    }).then(function(response) {
+        if (response.status === 0 || response.status === 302 || response.type === 'opaqueredirect' || response.ok) {
+            window.location.href = '/coaching/student/login?sent=1' + (centerParam ? '&center=' + encodeURIComponent(centerParam) : '');
+        } else { throw new Error('HTTP ' + response.status); }
+    }).catch(function(err) {
+        btn.disabled = false; btn.textContent = 'Send Login Link';
+        statusDiv.className = 'alert alert-danger mt-3';
+        statusDiv.textContent = 'Error: ' + err.message + '. Please try again.';
+    });
+}
+document.getElementById('coachingStudentEmailInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); sendCoachingStudentLoginLink(); }
+});
+</script>
+{% endblock %}
