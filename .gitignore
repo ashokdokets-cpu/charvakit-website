@@ -239,3 +239,4 @@ cleanup_radar_jobs.py
 *_secrets.py
 # Day 4 work artifacts (migration staging, smoke tests, uvicorn logs)
 day4_work/
+*.s*_bak

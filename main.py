@@ -706,6 +706,20 @@ async def coaching_student_login_request(request: Request):
         scheme = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
         magic_url = f"{scheme}://{host}/coaching/student/auth/{raw_token}?center={center['slug']}"
         print(f"[COACHING STUDENT MAGIC LINK] {email} -> {magic_url}", flush=True)
+
+        # SESSION 163: Send magic link email via EmailEngine
+        try:
+            from email_engine import EmailEngine
+            engine = EmailEngine()
+            engine.send_email(
+                to_email=email,
+                subject=f"Login: {center['name']} Student Portal",
+                body=f"<p>Click to log in to your student dashboard:</p><p><a href='{magic_url}'>{magic_url}</a></p><p>Expires in 15 minutes.</p>"
+            )
+            print(f"[COACHING STUDENT EMAIL SENT] {email}", flush=True)
+        except Exception as e:
+            logger.warning(f"Coaching student magic link email failed: {e}")
+            print(f"[COACHING STUDENT EMAIL FAILED] {e}", flush=True)
         return RedirectResponse(f"/coaching/student/login?sent=1&center={center['slug']}", 302)
     finally:
         cur.close(); conn.close()
@@ -1069,6 +1083,20 @@ async def coaching_login_request(request: Request):
         magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token + "?center=" + center["slug"]
         
         print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
+
+        # SESSION 163: Send magic link email via EmailEngine
+        try:
+            from email_engine import EmailEngine
+            engine = EmailEngine()
+            engine.send_email(
+                to_email=email,
+                subject=f"Login: {center['name']}",
+                body=f"<p>Click to log in to your coaching admin dashboard:</p><p><a href='{magic_url}'>{magic_url}</a></p><p>Expires in 15 minutes.</p>"
+            )
+            print(f"[COACHING EMAIL SENT] {email}", flush=True)
+        except Exception as e:
+            logger.warning(f"Coaching magic link email failed (fallback: use log URL): {e}")
+            print(f"[COACHING EMAIL FAILED] {e}", flush=True)
         
         return RedirectResponse("/coaching/login?sent=1", 302)
     finally:
@@ -3065,6 +3093,53 @@ async def pricing_page(request: Request):
 # ============================================================
 # SESSION 162: Public Coaching Center Landing Page
 # ============================================================
+
+
+@app.post("/api/coaching/leads")
+async def api_coaching_lead_capture(request: Request):
+    """Capture 'Book Free Trial' lead from /for-coaching page."""
+    from fastapi.responses import JSONResponse
+    from database import db
+
+    try:
+        body = await request.json()
+    except Exception:
+        form = await request.form()
+        body = dict(form)
+
+    center_name = (body.get("center_name") or "").strip()
+    email = (body.get("email") or "").strip().lower()
+    contact_name = (body.get("contact_name") or "").strip()
+    phone = (body.get("phone") or "").strip()
+    city = (body.get("city") or "").strip()
+    plan_interest = (body.get("plan_interest") or "").strip()
+    message = (body.get("message") or "").strip()
+
+    if not center_name or not email:
+        return JSONResponse({"error": "Center name and email are required"}, status_code=400)
+
+    conn = db.get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO charvak_coaching_leads
+              (center_name, contact_name, email, phone, city, plan_interest, message)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+        """, (center_name, contact_name, email, phone, city, plan_interest, message))
+        lead_id = cur.fetchone()[0]
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+
+    print(f"[COACHING LEAD] #{lead_id}: {center_name} / {email} / plan={plan_interest}", flush=True)
+    return JSONResponse({"ok": True, "lead_id": lead_id})
+
+
 @app.get("/for-coaching", response_class=HTMLResponse)
 async def for_coaching_page(request: Request):
     """Public marketing landing page for coaching centers."""
