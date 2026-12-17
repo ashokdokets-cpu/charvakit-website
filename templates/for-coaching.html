@@ -1,141 +1,36 @@
 ﻿{% extends "base.html" %}
 {% block title %}Charvak for Coaching Centers — Run Your Institute on Autopilot
-<!-- SESSION 164: Lead capture modal -->
-<div class="modal fade" id="coachingLeadModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Book Free Trial</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div id="leadFormStatus"></div>
-        <div class="mb-2"><input type="text" id="leadCenterName" class="form-control" placeholder="Coaching Center Name *" required></div>
-        <div class="mb-2"><input type="text" id="leadContactName" class="form-control" placeholder="Your Name"></div>
-        <div class="mb-2"><input type="email" id="leadEmail" class="form-control" placeholder="Email *" required></div>
-        <div class="mb-2"><input type="text" id="leadPhone" class="form-control" placeholder="Phone"></div>
-        <div class="mb-2"><input type="text" id="leadCity" class="form-control" placeholder="City"></div>
-        <div class="mb-2">
-          <select id="leadPlanInterest" class="form-select">
-            <option value="">Plan interest (optional)</option>
-            <option value="starter">Starter (Rs 2,999/mo)</option>
-            <option value="growth">Growth (Rs 7,999/mo)</option>
-            <option value="enterprise">Enterprise (Rs 19,999/mo)</option>
-          </select>
-        </div>
-        <div class="mb-2"><textarea id="leadMessage" class="form-control" rows="2" placeholder="Message (optional)"></textarea></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" onclick="submitCoachingLead()">Submit</button>
-      </div>
+<!-- SESSION 164: Lead capture modal (no Bootstrap JS dependency) -->
+<div id="coachingLeadBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:1050;"></div>
+<div id="coachingLeadModal" style="display:none; position:fixed; z-index:1055; top:50%; left:50%; transform:translate(-50%,-50%); width:min(560px, 94vw); max-height:90vh; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 25px 60px rgba(0,0,0,0.35);">
+  <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 fw-bold">Book Free Trial</h5>
+    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="closeCoachingLeadModal()">&times;</button>
+  </div>
+  <div class="p-4">
+    <div id="leadFormStatus"></div>
+    <div class="mb-2"><input type="text" id="leadCenterName" class="form-control" placeholder="Coaching Center Name *" required></div>
+    <div class="mb-2"><input type="text" id="leadContactName" class="form-control" placeholder="Your Name"></div>
+    <div class="mb-2"><input type="email" id="leadEmail" class="form-control" placeholder="Email *" required></div>
+    <div class="mb-2"><input type="text" id="leadPhone" class="form-control" placeholder="Phone"></div>
+    <div class="mb-2"><input type="text" id="leadCity" class="form-control" placeholder="City"></div>
+    <div class="mb-2">
+      <select id="leadPlanInterest" class="form-select">
+        <option value="">Plan interest (optional)</option>
+        <option value="starter">Starter (Rs 2,999/mo)</option>
+        <option value="growth">Growth (Rs 7,999/mo)</option>
+        <option value="enterprise">Enterprise (Rs 19,999/mo)</option>
+      </select>
+    </div>
+    <div class="mb-3"><textarea id="leadMessage" class="form-control" rows="2" placeholder="Message (optional)"></textarea></div>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" onclick="closeCoachingLeadModal()">Cancel</button>
+      <button type="button" class="btn btn-primary fw-bold" id="leadSubmitBtn" onclick="submitCoachingLead()">Submit</button>
     </div>
   </div>
 </div>
-<script>
-function openCoachingLeadModal() {
-    var m = new bootstrap.Modal(document.getElementById('coachingLeadModal'));
-    m.show();
-}
-function submitCoachingLead() {
-    var payload = {
-        center_name: document.getElementById('leadCenterName').value,
-        contact_name: document.getElementById('leadContactName').value,
-        email: document.getElementById('leadEmail').value,
-        phone: document.getElementById('leadPhone').value,
-        city: document.getElementById('leadCity').value,
-        plan_interest: document.getElementById('leadPlanInterest').value,
-        message: document.getElementById('leadMessage').value
-    };
-    var status = document.getElementById('leadFormStatus');
-    if (!payload.center_name || !payload.email) {
-        status.innerHTML = '<div class="alert alert-danger">Center name and email are required</div>';
-        return;
-    }
-    fetch('/api/coaching/leads', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.ok) {
-            status.innerHTML = '<div class="alert alert-success">Thanks! We will contact you shortly.</div>';
-            setTimeout(function(){ bootstrap.Modal.getInstance(document.getElementById('coachingLeadModal')).hide(); }, 1500);
-        } else {
-            status.innerHTML = '<div class="alert alert-danger">' + (d.error || 'Failed') + '</div>';
-        }
-    }).catch(function(e){ status.innerHTML = '<div class="alert alert-danger">' + e + '</div>'; });
-}
-</script>
-
 {% endblock %}
 {% block meta_description %}All-in-one coaching center management: batches, CSV student import, exam tracks, AI tutor, mock drives, certificates, and Razorpay billing. Free 14-day trial. Plans from Rs 2,999/month.
-<!-- SESSION 164: Lead capture modal -->
-<div class="modal fade" id="coachingLeadModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Book Free Trial</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div id="leadFormStatus"></div>
-        <div class="mb-2"><input type="text" id="leadCenterName" class="form-control" placeholder="Coaching Center Name *" required></div>
-        <div class="mb-2"><input type="text" id="leadContactName" class="form-control" placeholder="Your Name"></div>
-        <div class="mb-2"><input type="email" id="leadEmail" class="form-control" placeholder="Email *" required></div>
-        <div class="mb-2"><input type="text" id="leadPhone" class="form-control" placeholder="Phone"></div>
-        <div class="mb-2"><input type="text" id="leadCity" class="form-control" placeholder="City"></div>
-        <div class="mb-2">
-          <select id="leadPlanInterest" class="form-select">
-            <option value="">Plan interest (optional)</option>
-            <option value="starter">Starter (Rs 2,999/mo)</option>
-            <option value="growth">Growth (Rs 7,999/mo)</option>
-            <option value="enterprise">Enterprise (Rs 19,999/mo)</option>
-          </select>
-        </div>
-        <div class="mb-2"><textarea id="leadMessage" class="form-control" rows="2" placeholder="Message (optional)"></textarea></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" onclick="submitCoachingLead()">Submit</button>
-      </div>
-    </div>
-  </div>
-</div>
-<script>
-function openCoachingLeadModal() {
-    var m = new bootstrap.Modal(document.getElementById('coachingLeadModal'));
-    m.show();
-}
-function submitCoachingLead() {
-    var payload = {
-        center_name: document.getElementById('leadCenterName').value,
-        contact_name: document.getElementById('leadContactName').value,
-        email: document.getElementById('leadEmail').value,
-        phone: document.getElementById('leadPhone').value,
-        city: document.getElementById('leadCity').value,
-        plan_interest: document.getElementById('leadPlanInterest').value,
-        message: document.getElementById('leadMessage').value
-    };
-    var status = document.getElementById('leadFormStatus');
-    if (!payload.center_name || !payload.email) {
-        status.innerHTML = '<div class="alert alert-danger">Center name and email are required</div>';
-        return;
-    }
-    fetch('/api/coaching/leads', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-    }).then(function(r){ return r.json(); }).then(function(d){
-        if (d.ok) {
-            status.innerHTML = '<div class="alert alert-success">Thanks! We will contact you shortly.</div>';
-            setTimeout(function(){ bootstrap.Modal.getInstance(document.getElementById('coachingLeadModal')).hide(); }, 1500);
-        } else {
-            status.innerHTML = '<div class="alert alert-danger">' + (d.error || 'Failed') + '</div>';
-        }
-    }).catch(function(e){ status.innerHTML = '<div class="alert alert-danger">' + e + '</div>'; });
-}
-</script>
-
 {% endblock %}
 
 {% block content %}
@@ -340,70 +235,86 @@ function submitCoachingLead() {
     </div>
 </section>
 
-<!-- SESSION 164: Lead capture modal -->
-<div class="modal fade" id="coachingLeadModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Book Free Trial</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div id="leadFormStatus"></div>
-        <div class="mb-2"><input type="text" id="leadCenterName" class="form-control" placeholder="Coaching Center Name *" required></div>
-        <div class="mb-2"><input type="text" id="leadContactName" class="form-control" placeholder="Your Name"></div>
-        <div class="mb-2"><input type="email" id="leadEmail" class="form-control" placeholder="Email *" required></div>
-        <div class="mb-2"><input type="text" id="leadPhone" class="form-control" placeholder="Phone"></div>
-        <div class="mb-2"><input type="text" id="leadCity" class="form-control" placeholder="City"></div>
-        <div class="mb-2">
-          <select id="leadPlanInterest" class="form-select">
-            <option value="">Plan interest (optional)</option>
-            <option value="starter">Starter (Rs 2,999/mo)</option>
-            <option value="growth">Growth (Rs 7,999/mo)</option>
-            <option value="enterprise">Enterprise (Rs 19,999/mo)</option>
-          </select>
-        </div>
-        <div class="mb-2"><textarea id="leadMessage" class="form-control" rows="2" placeholder="Message (optional)"></textarea></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" onclick="submitCoachingLead()">Submit</button>
-      </div>
+
+<!-- SESSION 164: Lead capture modal (Bootstrap-free, single copy) -->
+<div id="coachingLeadBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:1050;"></div>
+<div id="coachingLeadModal" style="display:none; position:fixed; z-index:1055; top:50%; left:50%; transform:translate(-50%,-50%); width:min(560px, 94vw); max-height:90vh; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 25px 60px rgba(0,0,0,0.35);">
+  <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 fw-bold">Book Free Trial</h5>
+    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="closeCoachingLeadModal()">&times;</button>
+  </div>
+  <div class="p-4">
+    <div id="leadFormStatus"></div>
+    <div class="mb-2"><input type="text" id="leadCenterName" class="form-control" placeholder="Coaching Center Name *" required></div>
+    <div class="mb-2"><input type="text" id="leadContactName" class="form-control" placeholder="Your Name"></div>
+    <div class="mb-2"><input type="email" id="leadEmail" class="form-control" placeholder="Email *" required></div>
+    <div class="mb-2"><input type="text" id="leadPhone" class="form-control" placeholder="Phone"></div>
+    <div class="mb-2"><input type="text" id="leadCity" class="form-control" placeholder="City"></div>
+    <div class="mb-2">
+      <select id="leadPlanInterest" class="form-select">
+        <option value="">Plan interest (optional)</option>
+        <option value="starter">Starter (Rs 2,999/mo)</option>
+        <option value="growth">Growth (Rs 7,999/mo)</option>
+        <option value="enterprise">Enterprise (Rs 19,999/mo)</option>
+      </select>
+    </div>
+    <div class="mb-3"><textarea id="leadMessage" class="form-control" rows="2" placeholder="Message (optional)"></textarea></div>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" onclick="closeCoachingLeadModal()">Cancel</button>
+      <button type="button" class="btn btn-primary fw-bold" id="leadSubmitBtn" onclick="submitCoachingLead()">Submit</button>
     </div>
   </div>
 </div>
 <script>
 function openCoachingLeadModal() {
-    var m = new bootstrap.Modal(document.getElementById('coachingLeadModal'));
-    m.show();
+    var m = document.getElementById('coachingLeadModal');
+    var b = document.getElementById('coachingLeadBackdrop');
+    if (m) m.style.display = 'block';
+    if (b) b.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+    var st = document.getElementById('leadFormStatus');
+    if (st) st.innerHTML = '';
+}
+function closeCoachingLeadModal() {
+    var m = document.getElementById('coachingLeadModal');
+    var b = document.getElementById('coachingLeadBackdrop');
+    if (m) m.style.display = 'none';
+    if (b) b.style.display = 'none';
+    document.body.style.overflow = '';
 }
 function submitCoachingLead() {
     var payload = {
-        center_name: document.getElementById('leadCenterName').value,
-        contact_name: document.getElementById('leadContactName').value,
-        email: document.getElementById('leadEmail').value,
-        phone: document.getElementById('leadPhone').value,
-        city: document.getElementById('leadCity').value,
+        center_name: (document.getElementById('leadCenterName').value || '').trim(),
+        contact_name: (document.getElementById('leadContactName').value || '').trim(),
+        email: (document.getElementById('leadEmail').value || '').trim(),
+        phone: (document.getElementById('leadPhone').value || '').trim(),
+        city: (document.getElementById('leadCity').value || '').trim(),
         plan_interest: document.getElementById('leadPlanInterest').value,
-        message: document.getElementById('leadMessage').value
+        message: (document.getElementById('leadMessage').value || '').trim()
     };
     var status = document.getElementById('leadFormStatus');
+    var btn = document.getElementById('leadSubmitBtn');
     if (!payload.center_name || !payload.email) {
-        status.innerHTML = '<div class="alert alert-danger">Center name and email are required</div>';
+        status.innerHTML = '<div class="alert alert-danger py-2">Center name and email are required</div>';
         return;
     }
+    btn.disabled = true; btn.textContent = 'Submitting...';
     fetch('/api/coaching/leads', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
     }).then(function(r){ return r.json(); }).then(function(d){
         if (d.ok) {
-            status.innerHTML = '<div class="alert alert-success">Thanks! We will contact you shortly.</div>';
-            setTimeout(function(){ bootstrap.Modal.getInstance(document.getElementById('coachingLeadModal')).hide(); }, 1500);
+            status.innerHTML = '<div class="alert alert-success py-2">Thanks! We will contact you shortly. (Lead #' + d.lead_id + ')</div>';
+            setTimeout(closeCoachingLeadModal, 1500);
         } else {
-            status.innerHTML = '<div class="alert alert-danger">' + (d.error || 'Failed') + '</div>';
+            status.innerHTML = '<div class="alert alert-danger py-2">' + (d.error || 'Failed') + '</div>';
         }
-    }).catch(function(e){ status.innerHTML = '<div class="alert alert-danger">' + e + '</div>'; });
+        btn.disabled = false; btn.textContent = 'Submit';
+    }).catch(function(e){
+        status.innerHTML = '<div class="alert alert-danger py-2">Network error: ' + e + '</div>';
+        btn.disabled = false; btn.textContent = 'Submit';
+    });
 }
 </script>
 
