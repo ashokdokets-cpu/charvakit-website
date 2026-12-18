@@ -26,7 +26,15 @@
     </div>
     {% endif %}
 
-    <div class="card border-0 shadow-sm">
+        {% if not center %}
+    <div class="alert alert-info mb-3">
+      <strong>Need a center?</strong> Try a demo:
+      <a href="/coaching/login?center=allen">Allen Career Institute</a> or
+      <a href="/coaching/login?center=careerpower">Career Power</a>
+    </div>
+    {% endif %}
+
+<div class="card border-0 shadow-sm">
         <div class="card-body p-4">
             <!-- SESSION 153: Using button onclick + fetch to bypass main.js form interceptor -->
             <div class="mb-3">
