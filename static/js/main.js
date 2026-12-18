@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ========== Form Validation ==========
 document.addEventListener('DOMContentLoaded', function() {
-    const contactForm = document.querySelector('form');
+    const contactForm = document.querySelector('#contactForm, form[action*="contact"], form[action="/contact"]');
     if (contactForm) {
         contactForm.addEventListener('submit', function(e) {
             e.preventDefault();
@@ -170,7 +170,7 @@ function showSuccess(message) {
     `;
     
     // Insert at top of form
-    const form = document.querySelector('form');
+    const form = document.querySelector('#contactForm, form[action*="contact"], form[action="/contact"]') || document.querySelector('form');
     form.insertBefore(alertDiv, form.firstChild);
     
     // Auto dismiss after 5 seconds

@@ -1670,12 +1670,10 @@ async def college_login_page(request: Request):
     """College-branded login page."""
     college = getattr(request.state, "college", None)
     if not college:
-        return HTMLResponse(
-            "<html><body style='font-family:system-ui;padding:40px;'>"
-            "<h1>College portal not found</h1>"
-            "<p>Please use your college's specific URL.</p>"
-            "</body></html>",
-            status_code=404
+        # SESSION 168: friendly demo selector instead of raw 404
+        return templates.TemplateResponse(
+            "college-login-selector.html",
+            {"request": request}
         )
     return templates.TemplateResponse(
         "college-login.html",

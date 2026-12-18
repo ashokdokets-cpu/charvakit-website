@@ -191,11 +191,11 @@ async function loadCert() {
             }
             
             if (sig) {
-                var hmacBadge = document.createElement('span');
-                hmacBadge.className = 'badge bg-primary';
-                hmacBadge.textContent = '\ud83d\udd12 HMAC: ' + sig.substring(0, 8) + '...';
-                hmacBadge.title = 'Identity HMAC signature: ' + sig;
-                badgesEl.appendChild(hmacBadge);
+                var tamperProofBadge = document.createElement('span');
+                tamperProofBadge.className = 'badge bg-primary';
+                tamperProofBadge.textContent = '\ud83d\udd12 tamper-proof: ' + sig.substring(0, 8) + '...';
+                tamperProofBadge.title = 'Identity tamper-proof signature: ' + sig;
+                badgesEl.appendChild(tamperProofBadge);
             }
         }
         document.getElementById('certRole').textContent = certData.role || '—';

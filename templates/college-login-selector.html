@@ -1,0 +1,27 @@
+﻿{% extends "base.html" %}
+{% block title %}College Portal Login - Charvak{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 560px;">
+    <div class="text-center mb-4">
+        <h1 class="h3 fw-bold">College Portal Login</h1>
+        <p class="text-muted">Each college has its own branded URL. Pick a demo college below to see how it works.</p>
+    </div>
+
+    <div class="alert alert-info">
+      <strong>Need a college?</strong> Try a demo:
+      <ul class="mb-0 mt-2">
+        <li><a href="https://acet.charvakit.com/college/login">ACCET &mdash; Andhra Loyola / ACCET (demo)</a></li>
+        <li><a href="https://gec.charvakit.com/college/login">GEC &mdash; Government Engineering College (demo)</a></li>
+        <li><a href="https://svr.charvakit.com/college/login">SVR &mdash; SVR Engineering College (demo)</a></li>
+      </ul>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-2">Want your own college portal?</h2>
+        <p class="text-muted small mb-3">Each partner college gets a branded subdomain (yourcollege.charvakit.com) with their own logo, colors and admin dashboard. Students log in with their college email &mdash; no password.</p>
+        <a href="/for-colleges" class="btn btn-primary w-100 fw-bold">Book a Free 4-Week Pilot</a>
+      </div>
+    </div>
+</div>
+{% endblock %}
