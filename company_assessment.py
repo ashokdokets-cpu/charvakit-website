@@ -269,8 +269,12 @@ class CompanyAssessmentSystem:
             correct_idx = q.get("correct")
             given = submitted.get(qid)
             is_correct = False
-            if given is not None and correct_idx is not None:
+            # SESSION 169b: denominator counts every question that has an answer key
+            # (unanswered → counted as wrong). This prevents unanswered questions
+            # from being skipped and inflating the score.
+            if correct_idx is not None:
                 scored_questions += 1
+            if given is not None and correct_idx is not None:
                 # Accept int index, numeric string, or letter A/B/C/D
                 gi = None
                 try:
