@@ -19433,8 +19433,15 @@ async def start_company_mock(request: Request):
     )
 
 @app.get("/api/company/{company_id}/questions/{section}")
-async def get_company_questions(company_id: str, section: str):
-    return company_assessment.generate_company_questions(company_id, section)
+async def get_company_questions(company_id: str, section: str, session_id: str = ""):
+    """Generate questions for a company section.
+
+    Optional ?session_id=... — when provided, questions are persisted into the
+    session so complete-mock scoring has the answer key.
+    """
+    return company_assessment.generate_company_questions(
+        company_id, section, session_id=(session_id or None)
+    )
 
 @app.post("/api/company/submit-answer")
 async def submit_company_answer(request: Request):
