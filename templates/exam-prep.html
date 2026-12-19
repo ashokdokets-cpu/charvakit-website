@@ -699,7 +699,7 @@ async function submitMockTest(testId, totalQuestions) {
     `;
 
     // SESSION 169: populate the answer key after the results HTML is in the DOM
-    // (no <script> inside the template literal — that breaks JS parsing)
+    // (keep answer-key logic outside the template literal to avoid parse issues)
     (function populateAnswerKey() {
         var body = document.getElementById('mockAnswerKeyBody');
         if (!body) return;
