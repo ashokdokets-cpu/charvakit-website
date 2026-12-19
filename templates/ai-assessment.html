@@ -124,6 +124,16 @@
                     </div>
 
                     <div class="as-field">
+                        <label class="as-label" for="carDifficultySelect">Difficulty</label>
+                        <select class="as-select" id="carDifficultySelect">
+                            <option value="easy">Easy — fundamentals, clear questions</option>
+                            <option value="medium" selected>Medium — applied reasoning (recommended)</option>
+                            <option value="advanced">Advanced — edge cases, trade-offs, deeper reasoning</option>
+                        </select>
+                        <div class="as-field-hint">Sets question difficulty and the pass threshold for your score.</div>
+                    </div>
+
+                    <div class="as-field">
                         <label class="as-label" for="carFormatSelect">Format</label>
                         <select class="as-select" id="carFormatSelect" onchange="updateSizeLabels()">
                             <option value="">Loading formats...</option>
@@ -373,7 +383,7 @@ function populateSelects() {
         if (meta.available) {
             fo.textContent = meta.label + ' \u2014 ' + meta.description;
         } else {
-            fo.textContent = meta.label + ' (coming soon)';
+            fo.textContent = meta.label;
             fo.disabled = true;
         }
         fmtSel.appendChild(fo);
@@ -601,7 +611,8 @@ async function startAssessment() {
             headers: _authHeaders(),
             body: JSON.stringify({
                 email: email, role: role, industry: industry,
-                level: level, size: size, format: format, language: language
+                level: level, size: size, format: format, language: language,
+                difficulty: (document.getElementById('carDifficultySelect') ? document.getElementById('carDifficultySelect').value : 'medium')
             })
         });
         if (r.status === 401) { window.location.href = '/login?next=/ai-assessment'; return; }
@@ -1244,6 +1255,7 @@ async function upgradeToStandard() {
                 role: a.role,
                 industry: a.industry,
                 level: a.level,
+                difficulty: a.difficulty || (document.getElementById('carDifficultySelect') ? document.getElementById('carDifficultySelect').value : 'medium'),
                 format: a.format || 'mcq',
                 size: 'standard'
             })

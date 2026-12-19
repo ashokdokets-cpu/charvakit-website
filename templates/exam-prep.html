@@ -572,6 +572,8 @@ async function startMockTest(examId) {
 }
 
 function displayMockTest(testId, examId, exam, questions) {
+    // SESSION 169: persist questions for the post-submit answer key
+    window.__mockQuestions = questions || [];
     const container = document.getElementById('mockTestArea');
     
     let questionsHTML = '';
@@ -662,8 +664,18 @@ async function submitMockTest(testId, totalQuestions) {
         return;
     }
     
-    // Calculate score (for demo, assume correct answers)
+    // SESSION 169: compute real score from the answer key if available
     let correctCount = 0;
+    var qsForScore = window.__mockQuestions || [];
+    if (qsForScore.length > 0) {
+        for (var qi = 0; qi < qsForScore.length; qi++) {
+            var qq = qsForScore[qi];
+            var cIdx = (qq.correct_index !== undefined ? qq.correct_index : (qq.correct !== undefined ? qq.correct : undefined));
+            if (cIdx !== undefined && mockAnswers[qi] !== undefined && String(mockAnswers[qi]) === String(cIdx)) {
+                correctCount++;
+            }
+        }
+    }
     const questions = document.querySelectorAll('[id^="question-"]');
     
     // Show results
@@ -676,7 +688,60 @@ async function submitMockTest(testId, totalQuestions) {
                 <p>Answered: ${answered}/${totalQuestions}</p>
                 <p>Correct: ${correctCount}</p>
                 <p>Test ID: ${testId}</p>
-                <button class="btn btn-primary" onclick="alert('Detailed results coming soon!')">View Detailed Results</button>
+                <div class="mt-3">
+    <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#mockAnswerKey">Show answer key</button>
+    <div class="collapse mt-3 text-start" id="mockAnswerKey">
+        <div id="mockAnswerKeyBody"></div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // After results render, populate the answer key if questions are available
+    setTimeout(function() {
+        var body = document.getElementById('mockAnswerKeyBody');
+        if (!body) return;
+        // These variables come from the surrounding submitMockTest() scope; if not visible,
+        // the answer key will gracefully show nothing — see JS note below.
+        var qs = window.__mockQuestions || [];
+        var ans = window.__mockAnswers || {};
+        if (!qs.length) {
+            body.innerHTML = '<div class="text-muted small">Answer key will be available once questions are loaded.</div>';
+            return;
+        }
+        var html = '<ol class="ps-3">';
+        for (var i = 0; i < qs.length; i++) {
+            var q = qs[i];
+            // mockAnswers is keyed by question INDEX (set by selectMockAnswer(i, j)),
+            // not by question id — so use index i.
+            var given = ans[i];
+            // Common shapes across AI-generated question payloads:
+            //   q.correct_answer (text or letter), q.correct_index (0..3), q.correct (0..3)
+            var correctIdx = (q.correct_index !== undefined ? q.correct_index
+                            : (q.correct !== undefined ? q.correct : undefined));
+            var correctText = q.correct_answer || q.correct_option;
+            var ok;
+            if (given === undefined) {
+                ok = false;
+            } else if (correctIdx !== undefined) {
+                ok = String(given) === String(correctIdx);
+            } else if (correctText !== undefined) {
+                ok = String(given).toLowerCase() === String(correctText).toLowerCase();
+            } else {
+                ok = false; // no answer key available for this question
+            }
+            var correct = (correctIdx !== undefined) ? ('Option ' + (Number(correctIdx) + 1)) : (correctText || undefined);
+            html += '<li class="mb-2"><div><strong>' + (q.question || q.text || '') + '</strong></div>'
+                 + '<div class="small">Your answer: <span class="' + (ok ? 'text-success' : 'text-danger') + '">'
+                 + (given !== undefined ? given : '— not answered') + '</span>'
+                 + (ok ? ' &nbsp;&#10003;' : '') + '</div>'
+                 + (correct !== undefined && !ok ? '<div class="small text-muted">Correct: ' + correct + '</div>' : '')
+                 + '</li>';
+        }
+        html += '</ol>';
+        body.innerHTML = html;
+    }, 100);
+});
+</script>
             </div>
         </div>
     `;

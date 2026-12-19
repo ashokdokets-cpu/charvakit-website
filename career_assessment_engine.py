@@ -127,6 +127,33 @@ CAREER_FORMATS = [
 ]
 
 # Size options -> credits (mirrored in ai_credit_engine.py)
+CAREER_DIFFICULTIES = {
+    "easy": {
+        "key": "easy",
+        "label": "Easy",
+        "level_mult": 0.92,
+        "prompt_hint": "foundation-first",
+        "pass_threshold": 55,
+        "description": "Fundamentals, clear questions — good for first-timers and early learners.",
+    },
+    "medium": {
+        "key": "medium",
+        "label": "Medium",
+        "level_mult": 1.00,
+        "prompt_hint": "baseline",
+        "pass_threshold": 65,
+        "description": "Applied reasoning and practical scenarios (recommended).",
+    },
+    "advanced": {
+        "key": "advanced",
+        "label": "Advanced",
+        "level_mult": 1.08,
+        "prompt_hint": "challenge",
+        "pass_threshold": 75,
+        "description": "Edge cases, trade-offs, deeper reasoning.",
+    },
+}
+
 CAREER_SIZES = {
     "quick":    {"questions": 10, "credits": 15, "key": "career_assessment_quick"},
     "standard": {"questions": 15, "credits": 25, "key": "career_assessment_standard"},
@@ -882,6 +909,7 @@ class CareerAssessmentEngine:
             "roles": CAREER_ROLES,
             "industries": CAREER_INDUSTRIES,
             "levels": CAREER_LEVELS,
+            "difficulties": [{"key": d["key"], "label": d["label"], "description": d["description"]} for d in CAREER_DIFFICULTIES.values()],
             "formats": self._format_registry(),
             "sizes": {k: {"questions": v["questions"], "credits": v["credits"]}
                       for k, v in CAREER_SIZES.items()},
@@ -903,6 +931,9 @@ class CareerAssessmentEngine:
         level_key = (data.get("level") or "mid").strip().lower()
         size_key = (data.get("size") or "quick").strip().lower()
         fmt = (data.get("format") or "mcq").strip().lower()
+        difficulty_key = (data.get("difficulty") or "medium").strip().lower()
+        if difficulty_key not in CAREER_DIFFICULTIES:
+            difficulty_key = "medium"
         # Language (coding) or database (sql); defaults to python/sqlite
         language_in = (data.get("language") or "").strip().lower()
         if fmt == "coding" and language_in not in ("python", "javascript", "java", "typescript"):
@@ -954,7 +985,7 @@ class CareerAssessmentEngine:
         if fmt not in registry:
             return {"status": "error", "message": f"Unknown format: {fmt}"}
         if not registry[fmt]["available"]:
-            return {"status": "error", "message": f"Format '{fmt}' is coming soon"}
+            return {"status": "error", "message": f"Format '{fmt}' is not currently available"}
 
         # Flatten role list for validation
         all_roles = []
@@ -975,6 +1006,10 @@ class CareerAssessmentEngine:
         # Cross-assessment adaptive baseline (reads ability_engine)
         baseline = self._baseline_hint(email, role, industry, fmt)
         difficulty_hint = baseline.get("hint", "baseline")
+        # SESSION 169: explicit difficulty overrides the adaptive hint
+        _diff_ctx = CAREER_DIFFICULTIES.get(difficulty_key, CAREER_DIFFICULTIES["medium"])
+        if difficulty_key != "medium":
+            difficulty_hint = _diff_ctx["prompt_hint"]
 
         # Generate questions (format-aware, adaptive-hint aware, language-aware)
         questions = self._generate_questions(
@@ -1022,6 +1057,9 @@ class CareerAssessmentEngine:
                 "level_label": level_label,
                 "format": fmt,
                 "size": size_key,
+                "difficulty": difficulty_key,
+                "difficulty_label": _diff_ctx.get("label", "Medium"),
+                "pass_threshold": _diff_ctx.get("pass_threshold", 65),
                 "num_questions": num_questions,
                 "questions": safe_questions,
                 "passing_score": PASSING_SCORE,
