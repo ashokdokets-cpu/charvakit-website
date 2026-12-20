@@ -61,19 +61,19 @@ class ApplicationKitEngine:
         try:
             # Make the API calls
             cover = client.chat.completions.create(
-                model="gpt-4o-mini", messages=[{"role": "user", "content": cover_letter_prompt}], max_tokens=300
+                model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"), messages=[{"role": "user", "content": cover_letter_prompt}], max_tokens=300
             ).choices[0].message.content.strip()
 
             resume = client.chat.completions.create(
-                model="gpt-4o-mini", messages=[{"role": "user", "content": resume_prompt}], max_tokens=300
+                model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"), messages=[{"role": "user", "content": resume_prompt}], max_tokens=300
             ).choices[0].message.content.strip()
 
             interview = client.chat.completions.create(
-                model="gpt-4o-mini", messages=[{"role": "user", "content": interview_prompt}], max_tokens=800
+                model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"), messages=[{"role": "user", "content": interview_prompt}], max_tokens=800
             ).choices[0].message.content.strip()
 
             email = client.chat.completions.create(
-                model="gpt-4o-mini", messages=[{"role": "user", "content": email_prompt}], max_tokens=300
+                model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"), messages=[{"role": "user", "content": email_prompt}], max_tokens=300
             ).choices[0].message.content.strip()
 
             return {

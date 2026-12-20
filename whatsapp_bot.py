@@ -84,7 +84,7 @@ async def generate_website_from_voice(transcript: str, language: str, user_phone
     """
     
     response = client.chat.completions.create(
-        model="gpt-4o",
+        model=(os.getenv("OPENAI_MODEL_SMART") or "gpt-5.4-mini"),
         messages=[{"role": "user", "content": prompt}],
         response_format={"type": "json_object"}
     )
@@ -111,7 +111,7 @@ async def generate_website_from_voice(transcript: str, language: str, user_phone
     """
     
     website_response = client.chat.completions.create(
-        model="gpt-4o",
+        model=(os.getenv("OPENAI_MODEL_SMART") or "gpt-5.4-mini"),
         messages=[{"role": "user", "content": website_prompt}]
     )
     

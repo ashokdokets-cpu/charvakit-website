@@ -34,11 +34,11 @@ def _get_openai_model(cheap=True):
     try:
         from global_config import OPENAI_MODEL, OPENAI_MODEL_CHEAP
     except ImportError:
-        OPENAI_MODEL = "gpt-4o-mini"
+        OPENAI_MODEL = "gpt-5.4-nano"
         OPENAI_MODEL_CHEAP = OPENAI_MODEL
     if cheap:
-        return os.getenv("OPENAI_MODEL_CHEAP") or OPENAI_MODEL_CHEAP or OPENAI_MODEL or "gpt-4o-mini"
-    return os.getenv("OPENAI_MODEL") or OPENAI_MODEL or "gpt-4o-mini"
+        return os.getenv("OPENAI_MODEL_CHEAP") or OPENAI_MODEL_CHEAP or OPENAI_MODEL or "gpt-5.4-nano"
+    return os.getenv("OPENAI_MODEL") or OPENAI_MODEL or "gpt-5.4-nano"
 
 
 PHASE1_FIELDS = ["total_experience_years", "current_ctc_inr", "expected_ctc_inr"]

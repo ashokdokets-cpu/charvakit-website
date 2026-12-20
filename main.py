@@ -26316,7 +26316,7 @@ async def api_suite_tutor(request: Request):
         for h in history[-10:]:
             messages.append({"role": h.get("role", "user"), "content": h.get("content", "")})
         messages.append({"role": "user", "content": question})
-        resp = client.chat.completions.create(model="gpt-4o-mini", messages=messages, temperature=0.7, max_tokens=800)
+        resp = client.chat.completions.create(model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"), messages=messages, temperature=0.7, max_tokens=800)
         answer = resp.choices[0].message.content
         # Session 128: log suite usage
         try:

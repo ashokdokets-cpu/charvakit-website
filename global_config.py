@@ -100,9 +100,9 @@ import os as _os
 # Actual swap happens in Phase 3c (Nov 2026) after openai_compat.py shim
 # handles the max_tokens -> max_completion_tokens API change.
 # See COMMITMENT.md "Phase 2 Evaluation — RESULT (2026-10-19)".
-OPENAI_MODEL           = _os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_MODEL           = _os.getenv("OPENAI_MODEL", "gpt-5.4-nano")
 OPENAI_MODEL_CHEAP     = _os.getenv("OPENAI_MODEL_CHEAP", OPENAI_MODEL)
-OPENAI_MODEL_SMART     = _os.getenv("OPENAI_MODEL_SMART", "gpt-4o")
+OPENAI_MODEL_SMART     = _os.getenv("OPENAI_MODEL_SMART", "gpt-5.4-mini")
 OPENAI_EMBEDDING_MODEL = _os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
 
 # --- Country Pricing Tiers ---

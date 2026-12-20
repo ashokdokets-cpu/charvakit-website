@@ -91,7 +91,7 @@ The reference_solution_python MUST pass all test cases when run through Judge0."
 
     try:
         resp = openai_client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=(os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"),
             messages=[{"role": "user", "content": prompt}],
             temperature=0.7,
             response_format={"type": "json_object"},
