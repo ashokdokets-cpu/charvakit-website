@@ -119,6 +119,15 @@ SKILL_KEYWORDS = {
     "jira", "agile", "scrum", "rest api", "rest apis", "graphql", "microservices", "linux",
     "selenium", "pytest", "unit testing", "git", "html", "css", "tailwind", "next.js", "nextjs",
     "communication", "problem solving", "leadership", "teamwork", "mentoring",
+    # SESSION 173c: expanded for management/lead JDs
+    "coaching", "continuous delivery", "continuous integration", "tdd",
+    "test-driven development", "cloud-native", "cloud native", "cloud development",
+    "application security", "resiliency", "resilience", "agile software",
+    "software development lifecycle", "sdlc", "automated testing", "automation",
+    "security", "cloud", "devsecops", "microservices architecture",
+    "distributed systems", "scalability", "coaching and mentoring",
+    "thought leadership", "engOps", "devops culture", "sre",
+    "code review", "design review", "architecture", "system design",
 }
 
 # Map lowercase skill -> display form
@@ -139,6 +148,32 @@ SKILL_DISPLAY = {
     "html": "HTML", "css": "CSS", "tailwind": "Tailwind", "next.js": "Next.js", "nextjs": "Next.js",
     "communication": "Communication", "problem solving": "Problem Solving", "leadership": "Leadership",
     "teamwork": "Teamwork", "mentoring": "Mentoring",
+    "coaching": "Coaching", "continuous delivery": "Continuous Delivery",
+    "continuous integration": "Continuous Integration",
+    "tdd": "TDD", "test-driven development": "Test-Driven Development",
+    "cloud-native": "Cloud-Native", "cloud native": "Cloud-Native",
+    "cloud development": "Cloud Development",
+    "application security": "Application Security",
+    "resiliency": "Resiliency", "resilience": "Resilience",
+    "agile software": "Agile Software",
+    "software development lifecycle": "SDLC",
+    "sdlc": "SDLC",
+    "automated testing": "Automated Testing",
+    "automation": "Automation",
+    "security": "Security", "cloud": "Cloud",
+    "devsecops": "DevSecOps",
+    "microservices architecture": "Microservices Architecture",
+    "distributed systems": "Distributed Systems",
+    "scalability": "Scalability",
+    "coaching and mentoring": "Coaching & Mentoring",
+    "thought leadership": "Thought Leadership",
+    "engops": "EngOps",
+    "devops culture": "DevOps Culture",
+    "sre": "SRE",
+    "code review": "Code Review",
+    "design review": "Design Review",
+    "architecture": "Architecture",
+    "system design": "System Design",
 }
 
 
