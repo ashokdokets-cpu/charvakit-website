@@ -321,6 +321,105 @@ def _detect_required_vs_nice(jd_text):
     )
 
 
+
+
+# ============================================================
+# SESSION 173d: AI-assisted skill extraction (fallback only)
+# ============================================================
+import json as _jda_json
+import hashlib as _jda_hash
+import os as _jda_os
+
+# In-process cache: hash(jd_text) -> list of skills (avoids duplicate LLM calls)
+_AI_SKILL_CACHE = {}
+
+
+def _ai_extract_skills(jd_text, max_skills=20):
+    """Fallback: ask the LLM to extract skills from the JD.
+
+    Called ONLY when the static dictionary finds too few skills (<5).
+    Cached per JD (in-process dict — no DB persistence needed for now).
+    Returns a list of skill names (lower-case) or [] on failure.
+    """
+    if not jd_text or len(jd_text) < 60:
+        return []
+
+    jd_hash = _jda_hash.sha256(jd_text.strip().encode("utf-8")).hexdigest()[:16]
+    if jd_hash in _AI_SKILL_CACHE:
+        return _AI_SKILL_CACHE[jd_hash]
+
+    try:
+        import openai
+        api_key = _jda_os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            return []
+        client = openai.OpenAI(api_key=api_key)
+        model = _jda_os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"
+
+        prompt = (
+            "You are an expert technical recruiter. Extract EVERY technical and soft skill "
+            "mentioned in this job description. Return ONLY a JSON array of strings, no explanation.\n"
+            "Rules:\n"
+            "- Lowercase each skill\n"
+            "- Include: programming languages, frameworks, databases, cloud platforms, tools, "
+            "  methodologies (agile, scrum, ci/cd, tdd, sdlc), and interpersonal skills\n"
+            "- Do NOT include company names, locations, or job titles\n"
+            "- Max 20 skills\n"
+            "- If nothing found, return []\n"
+            "\nJob description:\n" + jd_text[:4000]
+        )
+
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1,
+            max_tokens=400,
+        )
+        raw = resp.choices[0].message.content or ""
+        # Try to parse JSON; some models wrap in ```json
+        cleaned = raw.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.split("```")[1]
+            if cleaned.startswith("json"):
+                cleaned = cleaned[4:]
+        skills = _jda_json.loads(cleaned)
+        if isinstance(skills, list):
+            out = [str(s).strip().lower() for s in skills if s][:max_skills]
+            _AI_SKILL_CACHE[jd_hash] = out
+            return out
+    except Exception:
+        return []
+
+    return []
+
+
+def _merge_ai_skills(required_skills, nice_skills, jd_text, threshold=5):
+    """If static detection returned <threshold skills, call the LLM to fill gaps.
+
+    Merges AI-detected skills into the required list (never into nice — we
+    have no reliable way to know which AI skills are nice-to-have without
+    re-parsing section headers).
+    """
+    total_static = len(required_skills) + len(nice_skills)
+    if total_static >= threshold:
+        return required_skills, nice_skills
+
+    ai_skills = _ai_extract_skills(jd_text)
+    if not ai_skills:
+        return required_skills, nice_skills
+
+    # Display form: title-case if not in SKILL_DISPLAY
+    existing_lower = {s.lower() for s in required_skills} | {s.lower() for s in nice_skills}
+    for ak in ai_skills:
+        if ak in existing_lower:
+            continue
+        # Use SKILL_DISPLAY if we have it; else title-case
+        display = SKILL_DISPLAY.get(ak, ak.title())
+        required_skills.append(display)
+        existing_lower.add(ak)
+    return required_skills, nice_skills
+
+
 def analyze_jd(jd_text, student_email=None):
     """Analyze a JD. Optionally compare against the student's verified skills."""
     jd_text = (jd_text or "").strip()
@@ -335,6 +434,8 @@ def analyze_jd(jd_text, student_email=None):
     level = _extract_level(jd_lower)
 
     required_skills, nice_skills = _detect_required_vs_nice(jd_text)
+    # SESSION 173d: if static dictionary missed a lot (e.g. brand-new skill names), ask the AI
+    required_skills, nice_skills = _merge_ai_skills(required_skills, nice_skills, jd_text, threshold=5)
     all_required = required_skills or []
 
     # Compare against student verified skills (if email provided)
