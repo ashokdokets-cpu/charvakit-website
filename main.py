@@ -24341,6 +24341,32 @@ async def college_auth_verify(request: Request, token: str):
         conn.close()
 
 
+
+
+@app.get("/student/skill-matrix", response_class=HTMLResponse)
+async def student_skill_matrix_page(request: Request):
+    """Skill Matrix + SWOT dashboard (Session 172). Read-only from existing tables."""
+    import auth_utils
+    from skill_matrix_engine import compute_skill_matrix
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/login?next=/student/skill-matrix", 302)
+
+    email = (student.get("email") or "").strip().lower()
+    data = compute_skill_matrix(email)
+
+    return templates.TemplateResponse("skill-matrix.html", {
+        "request": request,
+        "student": student,
+        "matrix": data["matrix"],
+        "swot": data["swot"],
+        "stats": data["stats"],
+        "empty": data["empty"],
+    })
+
+
 @app.get("/student/dashboard", response_class=HTMLResponse)
 async def student_dashboard_isolated(request: Request):
     from fastapi.responses import RedirectResponse

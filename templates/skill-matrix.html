@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Skill Matrix — Charvak{% endblock %}
+{% block content %}
+
+<div class="container py-4" style="max-width: 1100px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1 fw-bold">Your Skill Matrix</h1>
+            <p class="text-muted mb-0">Verified skills from your assessments, certifications, and coding practice</p>
+        </div>
+        <a href="/student/dashboard" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+
+    {% if empty %}
+    <!-- EMPTY STATE -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body text-center py-5">
+            <div style="font-size:3rem;">📊</div>
+            <h2 class="h4 mt-3 mb-2">Your skill matrix is empty</h2>
+            <p class="text-muted mb-4">
+                Take a free assessment, start coding practice, or verify a certification to populate your skill matrix.
+            </p>
+            <div class="d-flex gap-2 justify-content-center flex-wrap">
+                <a href="/ai-assessment" class="btn btn-primary fw-bold">Take free assessment &rarr;</a>
+                <a href="/coding-practice" class="btn btn-outline-primary">Start coding practice</a>
+                <a href="/student/dashboard" class="btn btn-outline-secondary">Back to dashboard</a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+
+    <!-- STATS STRIP -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Skills tracked</div>
+                <div class="h3 fw-bold mb-0">{{ matrix|length }}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Certifications</div>
+                <div class="h3 fw-bold mb-0">{{ stats.certs }}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Assessments</div>
+                <div class="h3 fw-bold mb-0">{{ stats.assessments }}</div>
+            </div></div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm"><div class="card-body">
+                <div class="text-muted small text-uppercase">Coding submissions</div>
+                <div class="h3 fw-bold mb-0">{{ stats.coding_submissions }}</div>
+            </div></div>
+        </div>
+    </div>
+
+    <!-- RADAR CHART -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2">
+            <h2 class="h5 fw-bold mb-0">Skill Radar</h2>
+            <p class="text-muted small mb-0">Top skills by proficiency (0–100)</p>
+        </div>
+        <div class="card-body">
+            <canvas id="skillRadar" style="max-height: 420px;"></canvas>
+        </div>
+    </div>
+
+    <!-- MATRIX TABLE -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h5 fw-bold mb-0">Skill Matrix</h2>
+                <p class="text-muted small mb-0">Band: green ≥80 · amber 60–79 · red &lt;60</p>
+            </div>
+            <div class="d-flex gap-2">
+                <span class="badge bg-success">Strong ≥80</span>
+                <span class="badge bg-warning text-dark">Developing 60–79</span>
+                <span class="badge bg-danger">Weak &lt;60</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead style="background:#f8fafc;">
+                    <tr>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Skill</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Source</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold" style="width:35%;">Proficiency</th>
+                        <th class="px-4 py-3 small text-uppercase text-muted fw-bold">Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in matrix %}
+                    <tr>
+                        <td class="px-4 py-3"><strong>{{ m.skill }}</strong>
+                            {% if m.detail %}<div class="text-muted small">{{ m.detail }}</div>{% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if m.source == 'cert' %}<span class="badge bg-primary">Certified</span>
+                            {% elif m.source == 'assessment' %}<span class="badge bg-info text-dark">Assessment</span>
+                            {% elif m.source == 'coding' %}<span class="badge bg-secondary">Coding</span>
+                            {% else %}<span class="badge bg-light text-dark">{{ m.source }}</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <div style="height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;">
+                                <div style="height:100%;width:{{ m.score }}%;background:{% if m.score >= 80 %}#16a34a{% elif m.score >= 60 %}#f59e0b{% else %}#dc2626{% endif %};"></div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3"><strong class="{% if m.score >= 80 %}text-success{% elif m.score >= 60 %}text-warning{% else %}text-danger{% endif %}">{{ m.score }}%</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SWOT -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 pt-4 pb-2">
+            <h2 class="h5 fw-bold mb-0">SWOT Analysis</h2>
+            <p class="text-muted small mb-0">Auto-generated from your verified skills and target roles</p>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card border-success border-2 h-100"><div class="card-body">
+                        <h3 class="h6 fw-bold text-success mb-2">💪 Strengths (≥80)</h3>
+                        {% if swot.strengths %}
+                        <ul class="mb-0 small">
+                            {% for s in swot.strengths %}
+                            <li><strong>{{ s.skill }}</strong> — {{ s.score }}% <span class="text-muted">({{ s.detail }})</span></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}<p class="text-muted small mb-0">No strengths ≥80 yet — keep practicing!</p>{% endif %}
+                    </div></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-danger border-2 h-100"><div class="card-body">
+                        <h3 class="h6 fw-bold text-danger mb-2">⚠️ Weaknesses (&lt;60)</h3>
+                        {% if swot.weaknesses %}
+                        <ul class="mb-0 small">
+                            {% for w in swot.weaknesses %}
+                            <li><strong>{{ w.skill }}</strong> — {{ w.score }}% <span class="text-muted">({{ w.detail }})</span></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}<p class="text-muted small mb-0">No weaknesses below 60 — strong work!</p>{% endif %}
+                    </div></div>
+                </div>
+                <div class="col-md-12">
+                    <div class="card border-primary border-2"><div class="card-body">
+                        <h3 class="h6 fw-bold text-primary mb-2">🚀 Opportunities (In-demand skills you don't have yet)</h3>
+                        {% if swot.opportunities %}
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for o in swot.opportunities %}
+                            <span class="badge bg-primary">{{ o.skill }}</span>
+                            {% endfor %}
+                        </div>
+                        <p class="text-muted small mb-0 mt-2">These skills are in demand for your certified roles. Consider taking a course or assessment.</p>
+                        {% else %}<p class="text-muted small mb-0">No opportunity gaps identified yet.</p>{% endif %}
+                    </div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="d-flex gap-2 flex-wrap mb-4">
+        <a href="/ai-assessment" class="btn btn-primary fw-bold">Take another assessment</a>
+        <a href="/coding-practice" class="btn btn-outline-primary">Practice coding</a>
+        <a href="/job-hunter" class="btn btn-outline-secondary">See matching jobs</a>
+    </div>
+
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    const raw = {{ matrix | tojson }};
+    if (!raw || !raw.length) return;
+    const top = raw.slice(0, 8);  // top 8 for radar
+    const ctx = document.getElementById('skillRadar');
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: top.map(m => m.skill),
+            datasets: [{
+                label: 'Proficiency (%)',
+                data: top.map(m => m.score),
+                backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                borderColor: '#0ea5e9',
+                borderWidth: 2,
+                pointBackgroundColor: top.map(m => m.score >= 80 ? '#16a34a' : m.score >= 60 ? '#f59e0b' : '#dc2626'),
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 20 } } },
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+})();
+</script>
+{% endblock %}
