@@ -26804,3 +26804,28 @@ async def advanced_assessment_mock_details(request: Request):
     if not (auth_utils.get_student_from_session(request) or auth_utils.get_admin_from_session(request)):
         return RedirectResponse("/college/login", 302)
     return RedirectResponse("/company-patterns", 302)
+
+
+@app.post("/api/tools/ats-score")
+async def api_tools_ats_score(request: Request):
+    """Deterministic ATS Resume Score + JD Match (Session 171).
+    No LLM call — pure heuristics so the score is consistent and auditable.
+    Body: {resume_text, jd_text (optional)}
+    """
+    from fastapi.responses import JSONResponse
+    from ats_scorer import compute_ats_score
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "Invalid JSON"}, status_code=400)
+
+    resume_text = (body.get("resume_text") or "").strip()
+    jd_text = (body.get("jd_text") or "").strip()
+
+    if not resume_text or len(resume_text) < 80:
+        return JSONResponse({"status": "error", "message": "Resume text is too short (min 80 chars)"}, status_code=400)
+
+    result = compute_ats_score(resume_text, jd_text)
+    return JSONResponse({"status": "success", **result})
+
