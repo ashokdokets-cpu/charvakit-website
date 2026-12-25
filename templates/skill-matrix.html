@@ -64,7 +64,15 @@
             <p class="text-muted small mb-0">Top skills by proficiency (0–100)</p>
         </div>
         <div class="card-body">
+            {% if matrix|length >= 3 %}
             <canvas id="skillRadar" style="max-height: 420px;"></canvas>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <div style="font-size:2.5rem;">📊</div>
+                <p class="mb-2 mt-2">Your skill radar needs at least 3 skills to render.</p>
+                <a href="/ai-assessment" class="btn btn-sm btn-primary">Take another assessment</a>
+            </div>
+            {% endif %}
         </div>
     </div>
 
@@ -179,7 +187,7 @@
 <script>
 (function() {
     const raw = {{ matrix | tojson }};
-    if (!raw || !raw.length) return;
+    if (!raw || raw.length < 3) return;  // radar needs 3+ points
     const top = raw.slice(0, 8);  // top 8 for radar
     const ctx = document.getElementById('skillRadar');
     if (!ctx) return;
