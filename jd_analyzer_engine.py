@@ -78,7 +78,6 @@ ROLE_PATTERNS = [
     ("platform engineer", "DevOps Engineer"),
     ("cloud engineer", "DevOps Engineer"),
     ("infrastructure engineer", "DevOps Engineer"),
-    ("devops", "DevOps Engineer"),
     # Business / PM / QA
     ("business analyst", "Business Analyst"),
     ("product manager", "Product Manager"),
@@ -180,12 +179,12 @@ SKILL_DISPLAY = {
 def _extract_role(jd_lower):
     """Detect role from JD.
 
-    Strategy (SESSION 173b):
-      1. Look at the first 2 non-empty lines (usually the title) — if a specific role matches there,
-         return it immediately (highest precision).
-      2. Otherwise scan the full JD in ROLE_PATTERNS order (specific → generic).
+    Strategy (SESSION 173g — skill-cluster aware):
+      1. Look at the first 2 non-empty lines (title) — specific role patterns win there.
+      2. Look for strong skill clusters (e.g., Java + Spring Boot → Java Developer).
+      3. Otherwise scan the full JD in ROLE_PATTERNS order (specific → generic).
     """
-    # First: scan the title lines (first ~200 chars, non-empty lines)
+    # 1) Title-line scan (highest precision)
     lines = [ln.strip().lower() for ln in jd_lower.split("\n") if ln.strip()]
     title_chunk = " ".join(lines[:2])[:200] if lines else ""
     if title_chunk:
@@ -193,7 +192,29 @@ def _extract_role(jd_lower):
             if pattern in title_chunk:
                 return display
 
-    # Fallback: scan full JD in pattern order
+    # 2) Skill-cluster inference (for JDs without a title line)
+    #    Match the strongest signal first — concrete tech stacks beat generic mentions.
+    has_java   = "java" in jd_lower
+    has_spring = "spring boot" in jd_lower or "spring framework" in jd_lower or "spring mvc" in jd_lower
+    has_python = "python" in jd_lower
+    has_py_frameworks = any(k in jd_lower for k in ("fastapi", "flask", "django"))
+    has_node   = "node.js" in jd_lower or "nodejs" in jd_lower
+    has_react  = "react" in jd_lower
+    has_angular = "angular" in jd_lower
+
+    # Java + Spring cluster → Java Developer / Backend
+    if has_java and has_spring:
+        return "Java Developer"
+
+    # Python + Python framework cluster → Python Developer
+    if has_python and has_py_frameworks:
+        return "Python Developer"
+
+    # Node.js + React/Angular → Full Stack Developer
+    if has_node and (has_react or has_angular):
+        return "Full Stack Developer"
+
+    # 3) Fallback: scan full JD in ROLE_PATTERNS order
     for pattern, display in ROLE_PATTERNS:
         if pattern in jd_lower:
             return display
