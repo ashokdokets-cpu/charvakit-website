@@ -41,6 +41,15 @@
     <div>
       <h1 class="h3 mb-1" style="color:{{ college.primary_color }};font-weight:800;">Job Hunter 🎯</h1>
       <p class="text-muted mb-0">Welcome, {{ student.email.split("@")[0] }}. Verified Indian jobs ranked by your Charvak-verified skills.</p>
+
+      <!-- SESSION 173: JD Analyzer CTA -->
+      <div class="alert alert-info d-flex justify-content-between align-items-center mt-3 mb-2" style="border-left:4px solid #0ea5e9;">
+        <div>
+          <strong>Have a specific JD in mind?</strong> Paste it to see your match % and missing skills before you apply.
+        </div>
+        <a href="/tools/jd-analyzer" class="btn btn-sm btn-primary fw-bold">Analyze a JD &rarr;</a>
+      </div>
+
       {% if cert_summary and cert_summary.count > 0 %}
       <div class="mt-2">
         <span class="badge bg-success" style="font-size:0.8rem;padding:6px 12px;">
