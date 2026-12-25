@@ -352,6 +352,14 @@ def _ai_extract_skills(jd_text, max_skills=20):
         import openai
         api_key = _jda_os.getenv("OPENAI_API_KEY")
         if not api_key:
+            # SESSION 173e: fallback — load from .env if key missing from the active env
+            try:
+                from dotenv import load_dotenv as _ld
+                _ld('.env', override=False)
+                api_key = _jda_os.getenv("OPENAI_API_KEY")
+            except Exception:
+                pass
+        if not api_key:
             return []
         client = openai.OpenAI(api_key=api_key)
         model = _jda_os.getenv("OPENAI_MODEL") or "gpt-5.4-nano"
@@ -369,12 +377,40 @@ def _ai_extract_skills(jd_text, max_skills=20):
             "\nJob description:\n" + jd_text[:4000]
         )
 
-        resp = client.chat.completions.create(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.1,
-            max_tokens=400,
+        # SESSION 173f: newer models (gpt-5.x, o1, o3) require max_completion_tokens
+        # instead of max_tokens. Detect based on the model name and pass the right param.
+        _model_lower = (model or "").lower()
+        _needs_completion_tokens = (
+            _model_lower.startswith("gpt-5")
+            or _model_lower.startswith("o1")
+            or _model_lower.startswith("o3")
+            or _model_lower.startswith("o4")
         )
+        _params = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            # SESSION 173f: temperature param omitted — gpt-5.x only supports default (1.0)
+        }
+        if _needs_completion_tokens:
+            _params["max_completion_tokens"] = 400
+        else:
+            _params["max_tokens"] = 400
+
+        try:
+            resp = client.chat.completions.create(**_params)
+        except Exception as _e:
+            # Fallback: if the model rejected our token param, try the other one
+            _err_msg = str(_e)
+            if "max_tokens" in _err_msg and "max_completion_tokens" in _err_msg:
+                _params.pop("max_tokens", None)
+                _params["max_completion_tokens"] = 400
+                resp = client.chat.completions.create(**_params)
+            elif "max_completion_tokens" in _err_msg and "max_tokens" in _err_msg:
+                _params.pop("max_completion_tokens", None)
+                _params["max_tokens"] = 400
+                resp = client.chat.completions.create(**_params)
+            else:
+                raise
         raw = resp.choices[0].message.content or ""
         # Try to parse JSON; some models wrap in ```json
         cleaned = raw.strip()
