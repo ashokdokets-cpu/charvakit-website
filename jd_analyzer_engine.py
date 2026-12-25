@@ -16,26 +16,78 @@ from collections import Counter
 from skill_matrix_engine import compute_skill_matrix, ROLE_SKILLS, GENERIC_ROLE_SKILLS
 
 # Known role keywords to detect role from JD
+# Order matters — more specific/likely patterns first.
+# This list is sorted so that concrete role titles (java developer, python developer, etc.)
+# beat broader roles like "software engineer" and "devops engineer" when both appear in a JD.
 ROLE_PATTERNS = [
+    # Full stack
     ("full stack developer", "Full Stack Developer"),
+    ("full-stack developer", "Full Stack Developer"),
+    ("full stack engineer", "Full Stack Developer"),
     ("full-stack", "Full Stack Developer"),
+    # Frontend
     ("frontend developer", "Frontend Developer"),
-    ("front-end", "Frontend Developer"),
+    ("front-end developer", "Frontend Developer"),
+    ("front end developer", "Frontend Developer"),
+    ("react developer", "Frontend Developer"),
+    ("angular developer", "Frontend Developer"),
+    ("ui developer", "Frontend Developer"),
+    # Backend
     ("backend developer", "Backend Developer"),
-    ("back-end", "Backend Developer"),
+    ("back-end developer", "Backend Developer"),
+    ("back end developer", "Backend Developer"),
+    ("backend engineer", "Backend Developer"),
+    # Language-specific (high precision)
+    ("java developer", "Java Developer"),
+    ("java engineer", "Java Developer"),
+    ("spring boot developer", "Java Developer"),
+    ("java backend", "Java Developer"),
+    ("python developer", "Python Developer"),
+    ("python engineer", "Python Developer"),
+    ("django developer", "Python Developer"),
+    ("node.js developer", "Node.js Developer"),
+    ("node developer", "Node.js Developer"),
+    (".net developer", ".NET Developer"),
+    ("dotnet developer", ".NET Developer"),
+    # Mobile
+    ("android developer", "Android Developer"),
+    ("android engineer", "Android Developer"),
+    ("ios developer", "iOS Developer"),
+    ("ios engineer", "iOS Developer"),
+    ("flutter developer", "Flutter Developer"),
+    ("mobile developer", "Mobile Developer"),
+    # SDE / general software
+    ("sde-1", "Software Engineer"),
+    ("sde 1", "Software Engineer"),
+    ("sde-2", "Software Engineer"),
+    ("sde 2", "Software Engineer"),
+    ("sde", "Software Engineer"),
     ("software engineer", "Software Engineer"),
     ("software developer", "Software Engineer"),
+    # Data
     ("data engineer", "Data Engineer"),
     ("data analyst", "Data Analyst"),
     ("data scientist", "Data Scientist"),
     ("machine learning engineer", "Machine Learning Engineer"),
     ("ml engineer", "Machine Learning Engineer"),
+    ("analytics engineer", "Data Engineer"),
+    # DevOps / cloud
     ("devops engineer", "DevOps Engineer"),
+    ("site reliability", "DevOps Engineer"),
+    ("sre", "DevOps Engineer"),
+    ("platform engineer", "DevOps Engineer"),
+    ("cloud engineer", "DevOps Engineer"),
+    ("infrastructure engineer", "DevOps Engineer"),
     ("devops", "DevOps Engineer"),
+    # Business / PM / QA
     ("business analyst", "Business Analyst"),
     ("product manager", "Product Manager"),
+    ("product owner", "Product Manager"),
     ("qa engineer", "QA Engineer"),
+    ("qa analyst", "QA Engineer"),
     ("quality assurance", "QA Engineer"),
+    ("test engineer", "QA Engineer"),
+    ("automation test", "QA Engineer"),
 ]
 
 INDUSTRY_PATTERNS = [
@@ -91,6 +143,22 @@ SKILL_DISPLAY = {
 
 
 def _extract_role(jd_lower):
+    """Detect role from JD.
+
+    Strategy (SESSION 173b):
+      1. Look at the first 2 non-empty lines (usually the title) — if a specific role matches there,
+         return it immediately (highest precision).
+      2. Otherwise scan the full JD in ROLE_PATTERNS order (specific → generic).
+    """
+    # First: scan the title lines (first ~200 chars, non-empty lines)
+    lines = [ln.strip().lower() for ln in jd_lower.split("\n") if ln.strip()]
+    title_chunk = " ".join(lines[:2])[:200] if lines else ""
+    if title_chunk:
+        for pattern, display in ROLE_PATTERNS:
+            if pattern in title_chunk:
+                return display
+
+    # Fallback: scan full JD in pattern order
     for pattern, display in ROLE_PATTERNS:
         if pattern in jd_lower:
             return display
@@ -105,9 +173,45 @@ def _extract_industry(jd_lower):
 
 
 def _extract_level(jd_lower):
+    """Detect experience level from JD (SESSION 173b — improved).
+
+    Order:
+      1. Explicit level words (intern / fresher / junior / senior / staff / principal).
+      2. Numeric year ranges ("2-5 years", "3+ years", "4 years experience").
+    """
+    # 1) Explicit keyword first (highest confidence)
     for pattern, key in LEVEL_PATTERNS:
         if re.search(pattern, jd_lower):
             return key
+
+    # 2) Numeric range patterns
+    # "N+ years" → map based on N
+    m = re.search(r"(\d+)\s*\+\s*(?:years?|yrs?)", jd_lower)
+    if m:
+        n = int(m.group(1))
+        if n >= 5: return "senior"
+        if n >= 2: return "mid"
+        if n >= 1: return "junior"
+        return "intern"
+
+    # "N-M years" → map based on the max M
+    m = re.search(r"(\d+)\s*[-–to]+\s*(\d+)\s*(?:years?|yrs?)", jd_lower)
+    if m:
+        n = int(m.group(2))
+        if n >= 5: return "mid"
+        if n >= 2: return "mid"
+        if n >= 1: return "junior"
+        return "intern"
+
+    # "N years of experience"
+    m = re.search(r"(\d+)\s*years?\s*(?:of\s+)?experience", jd_lower)
+    if m:
+        n = int(m.group(1))
+        if n >= 5: return "senior"
+        if n >= 2: return "mid"
+        if n >= 1: return "junior"
+        return "intern"
+
     return None
 
 
