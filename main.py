@@ -5180,7 +5180,8 @@ async def api_resume_roast_teaser(request: Request):
 
         # Generate the teaser
         from tools_ai_backend import resume_teaser_ai
-        teaser = await resume_teaser_ai(resume, job_title, intensity)
+        # SESSION 171b: use the trimmed version for the LLM call (full 50k accepted above, 15k sent to model)
+        teaser = await resume_teaser_ai(_resume_for_llm, job_title, intensity)
 
         # Persist
         teaser_id = f"RT-{_secrets.token_hex(8).upper()}"
