@@ -89,10 +89,25 @@ def compute_ats_score(resume_text, jd_text=""):
     if words > 900: readability -= 15
     readability_score = max(0, min(100, readability))
 
-    # 5) Contact / formatting check
-    has_email = bool(re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", resume_text))
-    has_phone = bool(re.search(r"(?:\+?\d[\d\s\-]{8,}\d)", resume_text))
-    contact_score = (50 if has_email else 0) + (50 if has_phone else 0)
+    # 5) Contact / formatting check (SESSION 171c: broader detection)
+    # Email: any @local.tld form
+    has_email = bool(re.search(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", resume_text))
+    # Phone: accepts +91-9876543210, 9876543210, 98765 43210, 98765-43210, (080) 1234-5678, 9876543210 (anywhere)
+    # Pattern: optional +country, then 10+ digit-ish chars with spaces/hyphens/dots/parens
+    has_phone = bool(re.search(r"(?:\+?\d[\d\s().\-]{8,}\d)", resume_text))
+    # Bonus: LinkedIn, GitHub, portfolio URL, or website — also counts as contact info
+    has_url = bool(re.search(r"(linkedin\.com|github\.com|https?://[\w.-]+\.[a-z]{2,})", resume_text, flags=re.IGNORECASE))
+    # Compute contact score: email + phone = 50 + 50 = 100; if email present but phone missing, url can partially compensate
+    if has_email and has_phone:
+        contact_score = 100
+    elif has_email and has_url:
+        contact_score = 75
+    elif has_email:
+        contact_score = 50
+    elif has_phone:
+        contact_score = 50
+    else:
+        contact_score = 0
 
     # Weighted ATS score
     ats_score = round(
