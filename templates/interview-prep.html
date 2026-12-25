@@ -36,13 +36,25 @@
                                        placeholder="e.g. Python Developer, Data Scientist, Product Manager" required>
                                 <small class="text-muted">Be specific — better questions come from better context.</small>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-3">
                                 <label class="form-label fw-bold">Difficulty</label>
                                 <select class="form-select form-select-lg" id="ipDifficulty">
                                     <option value="Beginner">Beginner</option>
                                     <option value="Intermediate" selected>Intermediate</option>
                                     <option value="Advanced">Advanced</option>
                                 </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Interview Language</label>
+                                <select class="form-select form-select-lg" id="ipLanguage">
+                                    <option value="en" selected>English</option>
+                                    <option value="hi">हिन्दी (Hindi)</option>
+                                    <option value="te">తెలుగు (Telugu)</option>
+                                    <option value="ta">தமிழ் (Tamil)</option>
+                                    <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                                    <option value="ml">മലയാളം (Malayalam)</option>
+                                </select>
+                                <small class="text-muted">Spoken interview questions will be in this language.</small>
                             </div>
                         </div>
 
@@ -149,6 +161,7 @@ async function startSession(e) {
 
     const role = document.getElementById('ipRole').value.trim();
     const difficulty = document.getElementById('ipDifficulty').value;
+    const language = (document.getElementById('ipLanguage') ? document.getElementById('ipLanguage').value : 'en') || 'en';
 
     if (!role) {
         msg.className = 'alert alert-warning';
@@ -167,10 +180,11 @@ async function startSession(e) {
         const r = await fetch(startEndpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('auth_token') || localStorage.getItem('charvak_token') || '')},
-            body: JSON.stringify({email: (localStorage.getItem('userEmail') || ''), 
+            body: JSON.stringify({email: (localStorage.getItem('userEmail') || ipEmail || '').trim().toLowerCase(), 
                 candidate_email: ipEmail,
                 role: role,
                 difficulty: difficulty,
+                language: language,
                 stack: role
             })
         });

@@ -12,6 +12,42 @@ import time
 logger = logging.getLogger("charvakit.elevenlabs")
 
 class ElevenLabsVoice:
+    # SESSION 174: language -> voice_id map (ElevenLabs multilingual v2)
+    # All voices here are from the ElevenLabs standard library — multilingual-capable.
+    # When a language is unsupported by the selected voice, we fall back to the
+    # default English voice + let the frontend use Web Speech API.
+    LANGUAGE_VOICE_MAP = {
+        "en": "21m00Tcm4TlvDq8ikWAM",   # Rachel (English default)
+        "hi": "pNInz6obpgDQGcFmaJgB",   # Adam — multilingual, works well for Hindi
+        "te": "pNInz6obpgDQGcFmaJgB",   # Same multilingual voice — Telugu via eleven_multilingual_v2
+        "ta": "pNInz6obpgDQGcFmaJgB",   # Tamil
+        "kn": "pNInz6obpgDQGcFmaJgB",   # Kannada
+        "ml": "pNInz6obpgDQGcFmaJgB",   # Malayalam
+    }
+
+    # Language codes → human names (for the UI)
+    LANGUAGE_NAMES = {
+        "en": "English",
+        "hi": "Hindi",
+        "te": "Telugu",
+        "ta": "Tamil",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+    }
+
+    # Locale tags for browser Web Speech API fallback
+    LANGUAGE_LOCALES = {
+        "en": "en-IN",
+        "hi": "hi-IN",
+        "te": "te-IN",
+        "ta": "ta-IN",
+        "kn": "kn-IN",
+        "ml": "ml-IN",
+    }
+
+    # ElevenLabs multilingual model — required for non-English voices
+    MULTILINGUAL_MODEL = "eleven_multilingual_v2"
+
     def __init__(self):
         from dotenv import load_dotenv
         load_dotenv()
@@ -20,9 +56,16 @@ class ElevenLabsVoice:
         self.base_url = "https://api.elevenlabs.io/v1"
         logger.info(f"ElevenLabs: {'ENABLED' if self.api_key else 'DISABLED'}")
     
-    def text_to_speech(self, text, voice_id=None):
+    def text_to_speech(self, text, voice_id=None, language="en"):
         if not self.api_key:
             return {"status": "error", "message": "ElevenLabs API key not set"}
+
+        # SESSION 174: resolve language → voice_id (fallback to provided voice_id or default)
+        language = (language or "en").lower()
+        if language not in self.LANGUAGE_VOICE_MAP:
+            language = "en"
+        if not voice_id:
+            voice_id = self.LANGUAGE_VOICE_MAP.get(language, self.voice_id)
         
         voice = voice_id or self.voice_id
         

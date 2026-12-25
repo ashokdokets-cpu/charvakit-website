@@ -52,7 +52,13 @@
             <div class="col-lg-8 mx-auto">
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-4">
-                        <h3 class="as-h5 mb-3" id="chatQuestion">Loading question...</h3>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3 class="as-h5 mb-0" id="chatQuestion">Loading question...</h3>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="playBtnConv" onclick="playQuestionAudio(currentConvQuestion, 'chat')" title="Play the question aloud">
+                                🔊 Play
+                            </button>
+                        </div>
+                        <div id="audioStatusConv" class="small text-muted mb-2" style="display:none;"></div>
                         <textarea class="form-control" id="chatAnswer" rows="5"
                                   placeholder="Type your answer. Be specific, use examples."></textarea>
                         <button class="btn btn-success btn-lg w-100 mt-3" id="chatSubmitBtn" onclick="submitTurn()">
@@ -79,7 +85,13 @@
                             <span class="badge bg-primary" id="qCategory">Technical</span>
                             <small class="text-muted">Question <span id="qNum">—</span></small>
                         </div>
-                        <h2 class="as-h3 mb-4" id="qText">Loading question...</h2>
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <h2 class="as-h3 mb-0" id="qText">Loading question...</h2>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="playBtnStatic" onclick="playQuestionAudio(document.getElementById('qText').textContent, 'static')" title="Play the question aloud">
+                                🔊 Play
+                            </button>
+                        </div>
+                        <div id="audioStatusStatic" class="small text-muted mb-2" style="display:none;"></div>
 
                         <label class="form-label fw-bold">Your Answer</label>
                         <textarea class="form-control form-control-lg" id="userAnswer" rows="7"
@@ -139,6 +151,86 @@ const sessionId = window.location.pathname.split('/').pop();
 let currentSession = null;
 let currentAnswerId = null;
 let isConversational = false;  // Session 65b: hoisted for cross-function access
+let currentConvQuestion = '';   // SESSION 174: track current conversational question for Play button
+
+// SESSION 174: language → Web Speech API locale
+const _LANG_LOCALES = { en: 'en-IN', hi: 'hi-IN', te: 'te-IN', ta: 'ta-IN', kn: 'kn-IN', ml: 'ml-IN' };
+const _LANG_NAMES = { en: 'English', hi: 'Hindi', te: 'Telugu', ta: 'Tamil', kn: 'Kannada', ml: 'Malayalam' };
+
+// SESSION 174: Play the current question aloud via ElevenLabs TTS (with Web Speech API fallback).
+// - Reads currentSession.language (defaults to 'en')
+// - Tries /api/voice/tts first
+// - On any error or empty TTS, uses browser speechSynthesis with the correct locale
+// - Also cancels any previous utterance/audio before playing
+window.playQuestionAudio = async function(text, which) {
+    if (!text) { return; }
+    const statusId = which === 'chat' ? 'audioStatusConv' : 'audioStatusStatic';
+    const statusEl = document.getElementById(statusId);
+    const btnId = which === 'chat' ? 'playBtnConv' : 'playBtnStatic';
+    const btn = document.getElementById(btnId);
+
+    // Cancel any active audio / speech before starting
+    try { if (window._currentAudio) { window._currentAudio.pause(); window._currentAudio = null; } } catch(e) {}
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch(e) {}
+
+    const language = (currentSession && currentSession.language) ? currentSession.language : 'en';
+    const locale = _LANG_LOCALES[language] || 'en-IN';
+
+    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = '🔊 Playing question in ' + (_LANG_NAMES[language] || 'English') + '…'; }
+    if (btn) { btn.disabled = true; }
+
+    // Try ElevenLabs first
+    let played = false;
+    try {
+        const r = await fetch('/api/voice/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ text: text, language: language })
+        });
+        const d = await r.json();
+        if (d && d.status === 'success' && d.audio_base64) {
+            const audio = new Audio('data:audio/mp3;base64,' + d.audio_base64);
+            window._currentAudio = audio;
+            await audio.play();
+            played = true;
+            if (statusEl) { statusEl.textContent = '🔊 Playing (' + (_LANG_NAMES[language] || 'English') + ')…'; }
+            audio.onended = function() {
+                if (statusEl) statusEl.textContent = '✅ Audio done';
+                if (btn) btn.disabled = false;
+                window._currentAudio = null;
+            };
+        }
+    } catch (e) {
+        // Fall through to Web Speech API
+    }
+
+    if (!played) {
+        // Fallback: browser Web Speech API
+        try {
+            if ('speechSynthesis' in window) {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = locale;
+                utter.onend = function() {
+                    if (statusEl) statusEl.textContent = '✅ Audio done (browser voice)';
+                    if (btn) btn.disabled = false;
+                };
+                utter.onerror = function() {
+                    if (statusEl) statusEl.textContent = '⚠️ Could not play audio';
+                    if (btn) btn.disabled = false;
+                };
+                window.speechSynthesis.speak(utter);
+                if (statusEl) statusEl.textContent = '🔊 Playing (browser voice — ' + (_LANG_NAMES[language] || 'English') + ')…';
+            } else {
+                if (statusEl) statusEl.textContent = '⚠️ Audio playback not supported in this browser';
+                if (btn) btn.disabled = false;
+            }
+        } catch (e) {
+            if (statusEl) statusEl.textContent = '⚠️ Audio error: ' + e.message;
+            if (btn) btn.disabled = false;
+        }
+    }
+};
 
 async function loadSession() {
     try {
@@ -303,6 +395,7 @@ function renderConversational() {
 
     // Current question
     document.getElementById('chatQuestion').textContent = next.question_text;
+    currentConvQuestion = next.question_text;
     document.getElementById('chatAnswer').value = '';
     document.getElementById('chatSubmitBtn').disabled = false;
     document.getElementById('chatSubmitBtn').textContent = 'Submit Answer & Get Next Question';
@@ -369,6 +462,7 @@ async function endConversation() {
 }
 
 loadSession();
+</script>
 
 <!-- SESSION 146: Voice recording -->
 <script>
@@ -442,6 +536,5 @@ function uploadVoice(blob, mode) {
         status.textContent = "❌ Error: " + err.message;
     });
 }
-</script>
 </script>
 {% endblock %}

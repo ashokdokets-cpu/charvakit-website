@@ -1208,10 +1208,17 @@ window.addEventListener('charvak:401', function(e) {
     if (p === '/login' || p === '/register' || p === '/forgot-password'
         || p === '/reset-password' || p === '/verify-email') return;
     // Session 127: exempt college portal pages from main-site auth redirect
+    // SESSION 174: also exempt student portal pages — they handle their own auth
+    // (avoid the global /login?next= redirect when /api/auth/me returns 401
+    //  for a valid college-student cookie session)
     if (p.indexOf('/complete-mock/') === 0
         || p.indexOf('/mock-drives') === 0
         || p.indexOf('/college/') === 0
-        || p.indexOf('/coding-practice') === 0) return;
+        || p.indexOf('/coding-practice') === 0
+        || p.indexOf('/student/') === 0
+        || p.indexOf('/interview-') === 0
+        || p.indexOf('/skill-matrix') === 0
+        || p.indexOf('/coaching/') === 0) return;
     // /api/auth/me returns 401 for logged-out users. Expected, not "session expired".
     // Without this check, every anonymous visit to a public page redirects to /login.
     var reqUrl = d.url || '';

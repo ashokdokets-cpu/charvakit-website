@@ -99,11 +99,15 @@ class InterviewPrepEngine:
             logger.error(f"OpenAI call failed: {e}")
             return None
 
-    def _generate_questions(self, role: str, difficulty: str) -> List[Dict]:
+    def _generate_questions(self, role: str, difficulty: str, language: str = "en") -> List[Dict]:
         """AI generates role-specific interview questions."""
         system_prompt = "You are an expert technical interviewer. Generate realistic interview questions. Return JSON only."
 
-        user_prompt = f"""Generate {QUESTIONS_PER_SESSION} interview questions for a "{role}" position at {difficulty} level.
+        # SESSION 174: language instruction
+        _lang_name = {"en":"English","hi":"Hindi","te":"Telugu","ta":"Tamil","kn":"Kannada","ml":"Malayalam"}.get(language, "English")
+        _lang_instruction = "" if language == "en" else f" IMPORTANT: Generate all questions in {_lang_name}. Use the local script (Devanagari for Hindi, Telugu for Telugu, Tamil for Tamil, Kannada for Kannada, Malayalam for Malayalam). Categories and difficulty labels may stay in English."
+
+        user_prompt = _lang_instruction + f"""Generate {QUESTIONS_PER_SESSION} interview questions for a "{role}" position at {difficulty} level.
 
 Return JSON with this exact structure:
 {{
@@ -178,6 +182,7 @@ Return JSON:
         email = (data.get("candidate_email") or "").strip().lower()
         role = (data.get("role") or data.get("stack") or "Software Developer").strip()
         difficulty = (data.get("difficulty") or "Intermediate").strip()
+        language = (data.get("language") or "en").strip().lower()
 
         if not email:
             return {"status": "error", "message": "Email required"}
@@ -198,7 +203,7 @@ Return JSON:
             return {"status": "error", "message": "Credit system error"}
 
         # Generate AI questions
-        questions = self._generate_questions(role, difficulty)
+        questions = self._generate_questions(role, difficulty, language=language)
 
         session_id = f"IP-{secrets.token_hex(4).upper()}"
 
@@ -209,11 +214,11 @@ Return JSON:
             cur.execute("""
                 INSERT INTO charvak_interview_sessions
                     (session_id, candidate_email, role, difficulty, credits_charged,
-                     questions_count, max_score, status)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, 'in_progress')
+                     questions_count, max_score, status, language)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'in_progress', %s)
             """, (
                 session_id, email, role, difficulty, CREDITS_PER_SESSION,
-                len(questions), len(questions) * 100
+                len(questions), len(questions) * 100, language
             ))
 
             # Store questions as empty answers (question text pre-loaded)
@@ -252,7 +257,8 @@ Return JSON:
             cur.execute("""
                 SELECT session_id, candidate_email, role, difficulty, credits_charged,
                        total_score, max_score, questions_count, status, started_at, completed_at,
-                       mode, turn_count, max_turns
+                       mode, turn_count, max_turns,
+                       COALESCE(language, 'en') AS language
                 FROM charvak_interview_sessions WHERE session_id = %s
             """, (session_id,))
             row = cur.fetchone()
@@ -276,6 +282,7 @@ Return JSON:
                 "mode": row[11] if row[11] else "static",
                 "turn_count": row[12] if row[12] is not None else 0,
                 "max_turns": row[13] if row[13] is not None else 12,
+                "language": row[14] if len(row) > 14 and row[14] else "en",
             }
 
             cur.execute("""
@@ -456,6 +463,7 @@ Generate the next turn."""
         email = (data.get("candidate_email") or "").strip().lower()
         role = (data.get("role") or "Software Developer").strip()
         difficulty = (data.get("difficulty") or "Intermediate").strip()
+        language = (data.get("language") or "en").strip().lower()
         max_turns = int(data.get("max_turns") or 12)
 
         if not email:
@@ -485,7 +493,7 @@ Generate the next turn."""
 
         # Generate FIRST question only (no batch)
         try:
-            first_q = self._generate_questions(role, difficulty)
+            first_q = self._generate_questions(role, difficulty, language=language)
             first_question = first_q[0] if first_q else {"question": f"Tell me about your {role} experience.", "category": "General"}
         except Exception as e:
             logger.error(f"First question gen failed: {e}")
@@ -515,11 +523,11 @@ Generate the next turn."""
             cur.execute("""
                 INSERT INTO charvak_interview_sessions
                     (session_id, candidate_email, role, difficulty, credits_charged,
-                     questions_count, max_score, status, mode, turn_count, max_turns)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, 'in_progress', 'conversational', 1, %s)
+                     questions_count, max_score, status, mode, turn_count, max_turns, language)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'in_progress', 'conversational', 1, %s, %s)
             """, (
                 session_id, email, role, difficulty, CREDITS_PER_SESSION,
-                1, max_turns * 100, max_turns
+                1, max_turns * 100, max_turns, language
             ))
 
             answer_id = f"ANS-{secrets.token_hex(4).upper()}"
