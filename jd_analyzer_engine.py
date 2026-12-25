@@ -1,0 +1,267 @@
+"""AI JD Analyzer (Session 173).
+
+Takes a job description (JD) and returns:
+  - extracted role, industry, level
+  - required skills, nice-to-have skills
+  - match % against the student's verified skills (from compute_skill_matrix)
+  - missing skills
+  - recommended actions (links to /ai-assessment, /coding-practice)
+
+Fully additive — reads only, no writes. Reuses Phase 2's compute_skill_matrix.
+"""
+
+import re
+from collections import Counter
+
+from skill_matrix_engine import compute_skill_matrix, ROLE_SKILLS, GENERIC_ROLE_SKILLS
+
+# Known role keywords to detect role from JD
+ROLE_PATTERNS = [
+    ("full stack developer", "Full Stack Developer"),
+    ("full-stack", "Full Stack Developer"),
+    ("frontend developer", "Frontend Developer"),
+    ("front-end", "Frontend Developer"),
+    ("backend developer", "Backend Developer"),
+    ("back-end", "Backend Developer"),
+    ("software engineer", "Software Engineer"),
+    ("software developer", "Software Engineer"),
+    ("data engineer", "Data Engineer"),
+    ("data analyst", "Data Analyst"),
+    ("data scientist", "Data Scientist"),
+    ("machine learning engineer", "Machine Learning Engineer"),
+    ("ml engineer", "Machine Learning Engineer"),
+    ("devops engineer", "DevOps Engineer"),
+    ("devops", "DevOps Engineer"),
+    ("business analyst", "Business Analyst"),
+    ("product manager", "Product Manager"),
+    ("qa engineer", "QA Engineer"),
+    ("quality assurance", "QA Engineer"),
+]
+
+INDUSTRY_PATTERNS = [
+    ("fintech", "FinTech"), ("financial", "FinTech"),
+    ("healthcare", "Healthcare"), ("health tech", "Healthcare"),
+    ("e-commerce", "E-Commerce"), ("ecommerce", "E-Commerce"),
+    ("edtech", "EdTech"), ("education", "EdTech"),
+    ("banking", "Banking"), ("insurance", "Insurance"),
+    ("retail", "Retail"), ("logistics", "Logistics"),
+    ("saas", "SaaS"), ("telecom", "Telecom"),
+    ("it / tech", "IT / Tech"), ("information technology", "IT / Tech"),
+]
+
+LEVEL_PATTERNS = [
+    (r"\b(intern|fresher|trainee|student)\b", "intern"),
+    (r"\b(junior|jr\.?|1\+?\s*year|0[-–]2\s*year)", "junior"),
+    (r"\b(mid[- ]?level|mid|2[-–]5\s*year|3\+?\s*year)", "mid"),
+    (r"\b(senior|sr\.?|5\+?\s*year|lead)\b", "senior"),
+    (r"\b(staff|principal|architect)\b", "staff"),
+]
+
+# Known tech / soft skills — we look for these in the JD text
+SKILL_KEYWORDS = {
+    "python", "java", "javascript", "typescript", "react", "angular", "vue", "node.js", "nodejs",
+    "sql", "postgresql", "mysql", "mongodb", "redis", "django", "fastapi", "flask", "spring boot",
+    "aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "jenkins", "github actions",
+    "spark", "airflow", "hadoop", "etl", "kafka", "pandas", "numpy", "pytorch", "tensorflow",
+    "machine learning", "deep learning", "nlp", "llm", "statistics", "excel", "power bi", "tableau",
+    "jira", "agile", "scrum", "rest api", "rest apis", "graphql", "microservices", "linux",
+    "selenium", "pytest", "unit testing", "git", "html", "css", "tailwind", "next.js", "nextjs",
+    "communication", "problem solving", "leadership", "teamwork", "mentoring",
+}
+
+# Map lowercase skill -> display form
+SKILL_DISPLAY = {
+    "python": "Python", "java": "Java", "javascript": "JavaScript", "typescript": "TypeScript",
+    "react": "React", "angular": "Angular", "vue": "Vue", "node.js": "Node.js", "nodejs": "Node.js",
+    "sql": "SQL", "postgresql": "PostgreSQL", "mysql": "MySQL", "mongodb": "MongoDB", "redis": "Redis",
+    "django": "Django", "fastapi": "FastAPI", "flask": "Flask", "spring boot": "Spring Boot",
+    "aws": "AWS", "azure": "Azure", "gcp": "GCP", "docker": "Docker", "kubernetes": "Kubernetes",
+    "terraform": "Terraform", "ci/cd": "CI/CD", "jenkins": "Jenkins", "github actions": "GitHub Actions",
+    "spark": "Spark", "airflow": "Airflow", "hadoop": "Hadoop", "etl": "ETL", "kafka": "Kafka",
+    "pandas": "Pandas", "numpy": "NumPy", "pytorch": "PyTorch", "tensorflow": "TensorFlow",
+    "machine learning": "Machine Learning", "deep learning": "Deep Learning", "nlp": "NLP", "llm": "LLM",
+    "statistics": "Statistics", "excel": "Excel", "power bi": "Power BI", "tableau": "Tableau",
+    "jira": "Jira", "agile": "Agile", "scrum": "Scrum", "rest api": "REST APIs", "rest apis": "REST APIs",
+    "graphql": "GraphQL", "microservices": "Microservices", "linux": "Linux",
+    "selenium": "Selenium", "pytest": "Pytest", "unit testing": "Unit Testing", "git": "Git",
+    "html": "HTML", "css": "CSS", "tailwind": "Tailwind", "next.js": "Next.js", "nextjs": "Next.js",
+    "communication": "Communication", "problem solving": "Problem Solving", "leadership": "Leadership",
+    "teamwork": "Teamwork", "mentoring": "Mentoring",
+}
+
+
+def _extract_role(jd_lower):
+    for pattern, display in ROLE_PATTERNS:
+        if pattern in jd_lower:
+            return display
+    return None
+
+
+def _extract_industry(jd_lower):
+    for pattern, display in INDUSTRY_PATTERNS:
+        if pattern in jd_lower:
+            return display
+    return None
+
+
+def _extract_level(jd_lower):
+    for pattern, key in LEVEL_PATTERNS:
+        if re.search(pattern, jd_lower):
+            return key
+    return None
+
+
+def _extract_skills(jd_lower):
+    """Detect known skill keywords in JD text. Returns list of (lower, display) tuples."""
+    found = []
+    for skill in SKILL_KEYWORDS:
+        # Word-boundary match for short ASCII keys; fallback substring for multi-word
+        if re.match(r"^[a-zA-Z0-9 ./\-]+$", skill):
+            if re.search(r"\b" + re.escape(skill) + r"\b", jd_lower):
+                found.append(skill)
+        else:
+            if skill in jd_lower:
+                found.append(skill)
+    return found
+
+
+def _detect_required_vs_nice(jd_text):
+    """Split detected skills into required vs nice-to-have based on context.
+
+    Heuristic:
+      - If the JD has a "required" / "must have" / "must-have" section → those terms within it are required.
+      - If the JD has a "nice to have" / "preferred" / "bonus" section → terms there are nice-to-have.
+      - Otherwise, all detected skills are treated as required (conservative).
+    """
+    required_skills = set()
+    nice_skills = set()
+    jd_lower = jd_text.lower()
+
+    # Detect "nice to have" section boundaries
+    nice_headers = ["nice to have", "nice-to-have", "preferred", "bonus", "good to have"]
+    required_headers = ["required", "must have", "must-have", "requirements", "qualifications"]
+
+    lines = jd_lower.split("\n")
+    section = "required"  # default
+    for line in lines:
+        line_l = line.strip()
+        # Section header?
+        if any(h in line_l for h in nice_headers):
+            section = "nice"
+            # Anything after the header on the same line
+            after = line_l.split(":", 1)[-1] if ":" in line_l else ""
+            if after:
+                for sk in _extract_skills(after):
+                    nice_skills.add(sk)
+            continue
+        if any(h in line_l for h in required_headers):
+            section = "required"
+            after = line_l.split(":", 1)[-1] if ":" in line_l else ""
+            if after:
+                for sk in _extract_skills(after):
+                    required_skills.add(sk)
+            continue
+
+        for sk in _extract_skills(line_l):
+            if section == "nice":
+                nice_skills.add(sk)
+            else:
+                required_skills.add(sk)
+
+    # If nothing explicitly marked, treat all detected skills as required
+    all_detected = set(_extract_skills(jd_lower))
+    if not required_skills and not nice_skills:
+        required_skills = all_detected
+
+    # Overlap resolution: required wins
+    nice_skills -= required_skills
+
+    return (
+        [SKILL_DISPLAY.get(s, s.title()) for s in sorted(required_skills)],
+        [SKILL_DISPLAY.get(s, s.title()) for s in sorted(nice_skills)],
+    )
+
+
+def analyze_jd(jd_text, student_email=None):
+    """Analyze a JD. Optionally compare against the student's verified skills."""
+    jd_text = (jd_text or "").strip()
+    if not jd_text or len(jd_text) < 60:
+        return {"status": "error", "message": "JD text is too short (min 60 chars)"}
+    if len(jd_text) > 50000:
+        jd_text = jd_text[:50000]
+
+    jd_lower = jd_text.lower()
+    role = _extract_role(jd_lower)
+    industry = _extract_industry(jd_lower)
+    level = _extract_level(jd_lower)
+
+    required_skills, nice_skills = _detect_required_vs_nice(jd_text)
+    all_required = required_skills or []
+
+    # Compare against student verified skills (if email provided)
+    have_skills = []
+    missing_skills = []
+    match_pct = None
+    if student_email:
+        try:
+            matrix_data = compute_skill_matrix(student_email)
+            verified = {(m["skill"] or "").strip().lower() for m in matrix_data.get("matrix", [])}
+        except Exception:
+            verified = set()
+
+        for sk in all_required:
+            if sk.lower() in verified:
+                have_skills.append(sk)
+            else:
+                missing_skills.append(sk)
+        if all_required:
+            match_pct = round(100 * len(have_skills) / len(all_required))
+
+    # Recommended actions
+    recommended = []
+    if role and industry and level:
+        recommended.append({
+            "label": f"Take a {role} assessment",
+            "url": f"/ai-assessment?role={role}&industry={industry}&level={level}",
+            "detail": "Skill-gap analysis + certificate (free for 85+)",
+        })
+    if missing_skills:
+        recommended.append({
+            "label": "Close skill gaps with coding practice",
+            "url": "/coding-practice",
+            "detail": f"Practice: {', '.join(missing_skills[:5])}",
+        })
+    recommended.append({
+        "label": "See jobs matching your verified skills",
+        "url": "/job-hunter",
+        "detail": "1,800+ verified India jobs ranked by your skills",
+    })
+
+    # "In-demand" extras — if the student doesn't have these role-default skills
+    extra_opps = []
+    if role:
+        role_key = role.lower()
+        role_skills = ROLE_SKILLS.get(role_key, [])
+        if not role_skills:
+            # Try soft match by first token (e.g., "full stack" role default)
+            for key in ROLE_SKILLS:
+                if key in role_key or role_key in key:
+                    role_skills = ROLE_SKILLS[key]
+                    break
+        for rs in role_skills[:5]:
+            if rs.lower() not in {s.lower() for s in all_required}:
+                extra_opps.append(rs)
+
+    return {
+        "status": "success",
+        "role": role,
+        "industry": industry,
+        "level": level,
+        "required_skills": required_skills,
+        "nice_to_have_skills": nice_skills,
+        "have_skills": have_skills,
+        "missing_skills": missing_skills,
+        "match_pct": match_pct,
+        "recommended_actions": recommended,
+        "in_demand_extra": extra_opps[:5],
+    }

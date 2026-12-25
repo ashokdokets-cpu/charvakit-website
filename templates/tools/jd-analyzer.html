@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}AI JD Analyzer — Charvak{% endblock %}
+{% block head %}
+<meta name="description" content="Paste any job description. Get required skills, match % against your verified skills, missing skills, and recommended actions.">
+{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width: 960px;">
+    <div class="text-center mb-4">
+        <h1 class="h2 fw-bold">AI JD Analyzer</h1>
+        <p class="text-muted mb-0">Paste any job description. See required skills, your match %, and what to learn next.</p>
+    </div>
+
+    <div id="jdaInputWrap" class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <label class="form-label fw-bold" for="jdaText">Paste the job description</label>
+            <textarea id="jdaText" class="form-control" rows="12"
+                      placeholder="Paste the full job description here — requirements, nice-to-haves, and role context..."></textarea>
+            <div id="jdaCharCount" class="text-muted small text-end mt-1" style="font-size:12px;">0 chars</div>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <p class="text-muted small mb-0">You don't need to be logged in — but if you are, we'll compute your personal match %.</p>
+                <button type="button" id="jdaSubmit" class="btn btn-primary fw-bold" onclick="jdaAnalyze()">
+                    Analyze JD &rarr;
+                </button>
+            </div>
+            <div id="jdaError" class="alert alert-danger mt-3 d-none"></div>
+        </div>
+    </div>
+
+    <div id="jdaResultsWrap" class="d-none">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1">Extracted Context</h2>
+                        <p class="text-muted small mb-0">Auto-detected from the JD</p>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="jdaReset()">New JD</button>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="text-muted small text-uppercase">Role</div>
+                        <div class="h5 fw-bold mb-0" id="jdaRole">—</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted small text-uppercase">Industry</div>
+                        <div class="h5 fw-bold mb-0" id="jdaIndustry">—</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted small text-uppercase">Level</div>
+                        <div class="h5 fw-bold mb-0" id="jdaLevel">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4" id="jdaMatchCard">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1">Your Match</h2>
+                        <p class="text-muted small mb-0" id="jdaMatchSubtitle">Comparing JD required skills against your verified skills</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="display-5 fw-bold" id="jdaMatchPct">—</div>
+                        <div class="text-muted small">match</div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="text-success fw-bold small mb-2">✓ You have</div>
+                        <div id="jdaHaveSkills" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-danger fw-bold small mb-2">✗ Missing</div>
+                        <div id="jdaMissingSkills" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Required Skills</h2>
+                <div id="jdaRequiredSkills" class="d-flex flex-wrap gap-2 mb-3"></div>
+                <div id="jdaNiceBlock" class="d-none">
+                    <h3 class="h6 fw-bold mb-2">Nice to have</h3>
+                    <div id="jdaNiceSkills" class="d-flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Recommended next steps</h2>
+                <div id="jdaRecommended"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const jdaText = document.getElementById('jdaText');
+    const jdaCharCount = document.getElementById('jdaCharCount');
+
+    jdaText.addEventListener('input', function() {
+        jdaCharCount.textContent = jdaText.value.length.toLocaleString() + ' chars';
+    });
+
+    window.jdaAnalyze = async function() {
+        const jd = (jdaText.value || '').trim();
+        const errEl = document.getElementById('jdaError');
+        errEl.classList.add('d-none');
+        if (jd.length < 60) {
+            errEl.textContent = 'Please paste at least 60 characters of the JD.';
+            errEl.classList.remove('d-none');
+            return;
+        }
+        const btn = document.getElementById('jdaSubmit');
+        btn.disabled = true;
+        btn.textContent = 'Analyzing...';
+        try {
+            const res = await fetch('/api/tools/jd-analyzer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ jd_text: jd }),
+            });
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') {
+                errEl.textContent = data.message || 'Could not analyze JD.';
+                errEl.classList.remove('d-none');
+                btn.disabled = false;
+                btn.textContent = 'Analyze JD →';
+                return;
+            }
+            renderResults(data);
+            document.getElementById('jdaInputWrap').classList.add('d-none');
+            document.getElementById('jdaResultsWrap').classList.remove('d-none');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            errEl.textContent = 'Network error. Please try again.';
+            errEl.classList.remove('d-none');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Analyze JD →';
+        }
+    };
+
+    window.jdaReset = function() {
+        document.getElementById('jdaResultsWrap').classList.add('d-none');
+        document.getElementById('jdaInputWrap').classList.remove('d-none');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function esc(s) { return (s || '').toString().replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c])); }
+    function chip(text, color) {
+        return '<span class="badge ' + color + ' py-2 px-3" style="font-size:0.85rem;">' + esc(text) + '</span>';
+    }
+
+    function renderResults(data) {
+        document.getElementById('jdaRole').textContent = data.role || '—';
+        document.getElementById('jdaIndustry').textContent = data.industry || '—';
+        document.getElementById('jdaLevel').textContent = (data.level || '—').replace(/^./, c => c.toUpperCase());
+
+        const matchCard = document.getElementById('jdaMatchCard');
+        if (data.match_pct == null) {
+            matchCard.classList.add('d-none');
+        } else {
+            matchCard.classList.remove('d-none');
+            document.getElementById('jdaMatchPct').textContent = data.match_pct + '%';
+            const haveEl = document.getElementById('jdaHaveSkills');
+            const missEl = document.getElementById('jdaMissingSkills');
+            haveEl.innerHTML = (data.have_skills || []).length
+                ? data.have_skills.map(s => chip(s, 'bg-success')).join('')
+                : '<span class="text-muted small">None of the required skills yet</span>';
+            missEl.innerHTML = (data.missing_skills || []).length
+                ? data.missing_skills.map(s => chip(s, 'bg-danger')).join('')
+                : '<span class="text-success fw-bold">You have all the required skills 🎉</span>';
+        }
+
+        const reqEl = document.getElementById('jdaRequiredSkills');
+        reqEl.innerHTML = (data.required_skills || []).length
+            ? data.required_skills.map(s => chip(s, 'bg-primary')).join('')
+            : '<span class="text-muted small">No specific skills detected — try pasting a longer JD</span>';
+
+        const niceBlock = document.getElementById('jdaNiceBlock');
+        if ((data.nice_to_have_skills || []).length) {
+            niceBlock.classList.remove('d-none');
+            document.getElementById('jdaNiceSkills').innerHTML =
+                data.nice_to_have_skills.map(s => chip(s, 'bg-secondary')).join('');
+        } else {
+            niceBlock.classList.add('d-none');
+        }
+
+        const recEl = document.getElementById('jdaRecommended');
+        recEl.innerHTML = (data.recommended_actions || []).map(function(a) {
+            return '<a href="' + esc(a.url) + '" class="d-block p-3 mb-2 border rounded text-decoration-none" style="color:#111827;">'
+                 + '<strong>' + esc(a.label) + ' &rarr;</strong>'
+                 + '<div class="text-muted small">' + esc(a.detail || '') + '</div>'
+                 + '</a>';
+        }).join('');
+    }
+})();
+</script>
+{% endblock %}

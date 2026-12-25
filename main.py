@@ -5033,6 +5033,44 @@ async def firm_revenue(request: Request, firm_id: str):
 async def tools_index(request: Request):
     return template_response("tools/index.html", request, "AI Tools Suite - Charvak")
 
+
+
+# ============================================================
+# SESSION 173: AI JD Analyzer
+# ============================================================
+@app.get("/tools/jd-analyzer", response_class=HTMLResponse)
+async def tools_jd_analyzer_page(request: Request):
+    """AI JD Analyzer — paste a JD, see match against your verified skills."""
+    return template_response("tools/jd-analyzer.html", request, "AI JD Analyzer - Charvak")
+
+
+@app.post("/api/tools/jd-analyzer")
+@limiter.limit("30/minute")
+async def api_tools_jd_analyzer(request: Request):
+    """Analyze a JD; optionally compare against the logged-in student's verified skills."""
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "Invalid JSON"}, status_code=400)
+
+    jd_text = (data.get("jd_text") or "").strip()
+    if not jd_text or len(jd_text) < 60:
+        return JSONResponse({"status": "error", "message": "JD text is too short (min 60 chars)"}, status_code=400)
+
+    student_email = None
+    try:
+        import auth_utils
+        student = auth_utils.get_student_from_session(request)
+        if student and student.get("email"):
+            student_email = student["email"]
+    except Exception:
+        pass
+
+    from jd_analyzer_engine import analyze_jd
+    result = analyze_jd(jd_text, student_email=student_email)
+    return JSONResponse(result)
+
+
 @app.get("/tools/resume-roast", response_class=HTMLResponse)
 async def resume_roast_page(request: Request):
     return template_response("tools/resume-roast.html", request, "Resume Roast - Charvak")
