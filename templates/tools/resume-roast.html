@@ -41,13 +41,20 @@
     </p>
   </div>
 
+  <!-- SESSION 171: Mode toggle (Roast vs ATS) -->
+  <div id="rrModeBar" style="display:flex; gap:8px; margin:0 0 16px; justify-content:center;">
+    <button type="button" id="rrModeRoast" class="rr-intensity-btn active" onclick="rrSetMode('roast')">🔥 Roast Mode</button>
+    <button type="button" id="rrModeATS" class="rr-intensity-btn" onclick="rrSetMode('ats')">📊 ATS Mode (deterministic)</button>
+  </div>
+
   <!-- INPUT STATE -->
   <div id="rrInput" class="rr-card">
     <label class="rr-label" for="rrJobTitle">Target role (optional, helps accuracy)</label>
     <input type="text" id="rrJobTitle" class="rr-input" placeholder="e.g., Data Scientist, Product Manager" style="margin-bottom:20px;">
 
     <label class="rr-label" for="rrResume">Paste your resume</label>
-    <textarea id="rrResume" class="rr-input rr-textarea" placeholder="Paste your resume text here..." maxlength="10000"></textarea>
+    <textarea id="rrResume" class="rr-input rr-textarea" placeholder="Paste your resume text here..." maxlength="50000" oninput="rrCharCount('rrResume','rrResumeCount')"></textarea>
+    <div id="rrResumeCount" style="font-size:12px;color:#94a3b8;text-align:right;margin-top:4px;">0 chars</div>
 
     <!-- INTENSITY SELECTOR -->
     <div class="rr-intensity">
@@ -58,6 +65,13 @@
         <button type="button" class="rr-intensity-btn" data-intensity="savage" onclick="rrSetIntensity('savage')">💀 Savage</button>
       </div>
       <div class="rr-intensity-desc" id="rrIntensityDesc">Friend-level roast. Mild heat.</div>
+    </div>
+
+    <!-- SESSION 171: JD textarea shown only in ATS Mode -->
+    <div id="rrJDWrap" style="display:none; margin-top:16px;">
+      <label class="rr-label" for="rrJD">Paste the Job Description (optional — enables Resume vs JD Match %)</label>
+      <textarea id="rrJD" class="rr-input rr-textarea" placeholder="Paste the JD here..." maxlength="30000" oninput="rrCharCount('rrJD','rrJDCount')" style="min-height:120px;"></textarea>
+      <div id="rrJDCount" style="font-size:12px;color:#94a3b8;text-align:right;margin-top:4px;">0 chars</div>
     </div>
 
     <div style="margin-top:20px; text-align:right;">
@@ -100,6 +114,19 @@
     </div>
   </div>
 
+  <!-- SESSION 171: ATS RESULT (deterministic scorer) -->
+  <div id="rrATS" class="rr-card rr-hidden">
+    <div class="rr-score-hero">
+      <div id="rrATSScore" class="rr-score">--<span class="rr-score-sub">/100</span></div>
+      <div id="rrATSHeadline" class="rr-headline">ATS Score</div>
+    </div>
+    <div id="rrATSBreakdown" style="margin-top:16px;"></div>
+    <div id="rrATSMissing" style="margin-top:16px;"></div>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="rr-btn rr-btn-ghost" onclick="rrReset()">Scan another resume</button>
+    </div>
+  </div>
+
   <!-- FULL REPORT -->
   <div id="rrFull" class="rr-card rr-hidden">
     <div class="rr-score-hero">
@@ -127,10 +154,53 @@
   let currentShareUrl = null;
   let pendingOrder = null;
   let currentIntensity = "mild";
+  let currentMode = "roast";  // SESSION 171: "roast" | "ats"
+
+  // SESSION 171: switch between Roast Mode and ATS Mode
+  window.rrSetMode = function(mode) {
+    currentMode = mode;
+    var roastBtn = document.getElementById("rrModeRoast");
+    var atsBtn = document.getElementById("rrModeATS");
+    var jdWrap = document.getElementById("rrJDWrap");
+    var intensityBlock = document.querySelector(".rr-intensity");
+    var submitBtn = document.getElementById("rrSubmit");
+    if (roastBtn && atsBtn) {
+      roastBtn.classList.toggle("active", mode === "roast");
+      atsBtn.classList.toggle("active", mode === "ats");
+    }
+    if (jdWrap) jdWrap.style.display = (mode === "ats") ? "block" : "none";
+    if (intensityBlock) intensityBlock.style.display = (mode === "ats") ? "none" : "block";
+    if (submitBtn) submitBtn.textContent = (mode === "ats") ? "Score my resume (ATS)" : "Scan my resume - free";
+    // SESSION 171b: switching modes resets the view back to the input card
+    // so the user can immediately re-submit in the new mode (no stuck state).
+    window.rrReset && window.rrReset();
+  };
+
+  // SESSION 171: reset back to input (from ATS result)
+  window.rrReset = function() {
+    ["rrTeaser","rrFull","rrError","rrATS","rrLoading"].forEach(function(id) {
+      var el = document.getElementById(id); if (el) el.classList.add("rr-hidden");
+    });
+    var inp = document.getElementById("rrInput"); if (inp) inp.classList.remove("rr-hidden");
+    var resume = document.getElementById("rrResume"); if (resume) resume.value = "";
+    var jd = document.getElementById("rrJD"); if (jd) jd.value = "";
+  };
 
   function show(id) { document.getElementById(id).classList.remove("rr-hidden"); }
   function hide(id) { document.getElementById(id).classList.add("rr-hidden"); }
   function esc(s) { return (s || "").replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c])); }
+
+  // SESSION 171: live character counter for textareas
+  window.rrCharCount = function(inputId, counterId) {
+    var el = document.getElementById(inputId);
+    var ctr = document.getElementById(counterId);
+    if (el && ctr) {
+      var n = (el.value || "").length;
+      ctr.textContent = n.toLocaleString() + " chars";
+      if (n >= 45000) ctr.style.color = "#dc2626";
+      else ctr.style.color = "#94a3b8";
+    }
+  };
 
   window.rrSetIntensity = function(level) {
     currentIntensity = level;
@@ -153,6 +223,37 @@
       alert("Please paste at least 50 characters of your resume.");
       return;
     }
+
+    // SESSION 171: ATS Mode branch — deterministic scorer, separate endpoint
+    if (currentMode === "ats") {
+      const jd = (document.getElementById("rrJD").value || "").trim();
+      hide("rrInput");
+      show("rrLoading");
+      try {
+        const res = await fetch("/api/tools/ats-score", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resume_text: resume, jd_text: jd }),
+        });
+        const data = await res.json();
+        hide("rrLoading");
+        if (data.status !== "success") {
+          document.getElementById("rrErrorMsg").textContent = data.message || "Could not score resume.";
+          show("rrError");
+          return;
+        }
+        renderATS(data);
+        show("rrATS");
+        try { charvakTrack && charvakTrack("ats_score_complete", {ats_score: data.ats_score}); } catch(e) {}
+      } catch (e) {
+        hide("rrLoading");
+        document.getElementById("rrErrorMsg").textContent = "Network error. Please try again.";
+        show("rrError");
+      }
+      return;
+    }
+
+    // Roast Mode (unchanged)
     hide("rrInput");
     show("rrLoading");
     try {
@@ -186,6 +287,57 @@
       show("rrError");
     }
   };
+
+  // SESSION 171: render deterministic ATS result
+  function renderATS(data) {
+    const score = data.ats_score || 0;
+    const el = document.getElementById("rrATSScore");
+    el.innerHTML = score + '<span class="rr-score-sub">/100</span>';
+    el.className = "rr-score " + (score < 50 ? "rr-bad" : score < 75 ? "rr-mid" : "rr-good");
+    document.getElementById("rrATSHeadline").textContent = "ATS Score (deterministic)";
+
+    // Breakdown bars
+    const bd = data.breakdown || {};
+    const bdNames = {
+      keyword_match: "Keyword match",
+      structure: "Structure & sections",
+      impact: "Action verbs & impact",
+      readability: "Readability & formatting",
+      contact: "Contact info"
+    };
+    let html = '<h3 style="margin:0 0 12px;font-size:15px;font-weight:700;">Breakdown</h3>';
+    Object.keys(bdNames).forEach(function(k) {
+      const v = bd[k] != null ? bd[k] : 0;
+      const color = v >= 80 ? "#16a34a" : v >= 60 ? "#f59e0b" : "#dc2626";
+      html += '<div style="margin-bottom:10px;">'
+           + '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">'
+           + '<span>' + bdNames[k] + '</span><strong style="color:' + color + ';">' + v + '%</strong>'
+           + '</div>'
+           + '<div style="height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;">'
+           + '<div style="height:100%;width:' + v + '%;background:' + color + ';"></div>'
+           + '</div></div>';
+    });
+    document.getElementById("rrATSBreakdown").innerHTML = html;
+
+    // JD match + missing keywords
+    const missing = data.missing_keywords || [];
+    let missingHtml = '';
+    if (data.jd_match_pct != null) {
+      missingHtml += '<div style="padding:12px 14px;background:#eff6ff;border-left:4px solid #1e40af;border-radius:6px;margin-bottom:12px;">'
+                  + '<strong>Resume vs JD Match:</strong> ' + data.jd_match_pct + '%</div>';
+    }
+    if (missing.length) {
+      missingHtml += '<h3 style="margin:0 0 8px;font-size:15px;font-weight:700;">Missing keywords (' + missing.length + ')</h3>'
+                  + '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+      missing.forEach(function(kw) {
+        missingHtml += '<span style="display:inline-block;padding:4px 10px;background:#fee2e2;color:#991b1b;border-radius:12px;font-size:13px;font-weight:600;">' + esc(kw) + '</span>';
+      });
+      missingHtml += '</div>';
+    } else if (data.jd_match_pct != null) {
+      missingHtml += '<div style="color:#16a34a;font-weight:600;font-size:14px;">✅ No missing keywords — strong JD match.</div>';
+    }
+    document.getElementById("rrATSMissing").innerHTML = missingHtml;
+  }
 
   function renderTeaser(teaser, offer) {
     const score = teaser.score || 0;

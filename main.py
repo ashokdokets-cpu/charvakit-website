@@ -1864,7 +1864,9 @@ class RegisterVendorRequest(BaseModel):
 
 
 class ResumeRoastRequest(BaseModel):
-    resume: str = Field(..., min_length=1, max_length=10000)
+    # SESSION 171b: raised from 10,000 → 50,000 to match UI maxlength;
+    # the route truncates what's sent to the LLM (see api_resume_roast).
+    resume: str = Field(..., min_length=1, max_length=50000)
     job_title: str = Field(default="", max_length=200)
 
 
@@ -5098,7 +5100,8 @@ async def api_resume_roast(request: Request):
         if guard.get("status") != "success":
             return JSONResponse(status_code=guard.get("_http_status", 402), content=guard)
         validated = ResumeRoastRequest(**data)
-        result = await resume_roast_ai(validated.resume, validated.job_title)
+        # SESSION 171b: trim what goes to the LLM (accept up to 50k, send first 15k)
+        result = await resume_roast_ai(validated.resume[:15000], validated.job_title)
         record_tool_result(email, "resume_roast", data, result, credits_used=5)
         return result
     except HTTPException:
@@ -5148,8 +5151,11 @@ async def api_resume_roast_teaser(request: Request):
             return JSONResponse(status_code=400, content={"status": "error", "message": "Resume text required"})
         if len(resume) < 50:
             return JSONResponse(status_code=400, content={"status": "error", "message": "Resume too short (min 50 chars)"})
-        if len(resume) > 10000:
-            return JSONResponse(status_code=400, content={"status": "error", "message": "Resume too long (max 10,000 chars)"})
+        # SESSION 171b: raised from 10,000 → 50,000 to match UI; we trim what goes to the LLM below
+        if len(resume) > 50000:
+            return JSONResponse(status_code=400, content={"status": "error", "message": "Resume too long (max 50,000 chars)"})
+        # Trim what we send to the LLM (first ~15k chars covers ~3-4 resume pages; the rest is rarely decisive)
+        _resume_for_llm = resume[:15000]
 
         # Rate-limit by IP hash
         import secrets as _secrets
@@ -5388,7 +5394,7 @@ async def api_resume_roast_unlock_run(request: Request):
                 logger.error(f"unlock persist failed: {e}")
 
         from tools_ai_backend import resume_roast_ai
-        resume_text = resume_preview or ""
+        resume_text = (resume_preview or "")[:15000]  # SESSION 171b: cap LLM input
         full = await resume_roast_ai(resume_text, job_title or "a general role")
 
         return {
@@ -8114,8 +8120,9 @@ async def _dispatch_paid_tool(tool_slug: str, data: dict):
     Reuses the same tools_ai_backend functions the credit routes call.
     """
     if tool_slug == "resume_roast":
+        _resume_raw = data.get("resume", "") or data.get("resume_text", "")
         return await resume_roast_ai(
-            data.get("resume", "") or data.get("resume_text", ""),
+            _resume_raw[:15000],  # SESSION 171b: cap LLM input
             data.get("job_title", ""),
         )
     elif tool_slug == "ghost_bounty":
@@ -26822,6 +26829,12 @@ async def api_tools_ats_score(request: Request):
 
     resume_text = (body.get("resume_text") or "").strip()
     jd_text = (body.get("jd_text") or "").strip()
+
+    # SESSION 171b: soft cap — trim huge pastes so scoring stays fast
+    if len(resume_text) > 100000:
+        resume_text = resume_text[:100000]
+    if len(jd_text) > 50000:
+        jd_text = jd_text[:50000]
 
     if not resume_text or len(resume_text) < 80:
         return JSONResponse({"status": "error", "message": "Resume text is too short (min 80 chars)"}, status_code=400)
