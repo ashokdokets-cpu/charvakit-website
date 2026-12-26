@@ -1164,7 +1164,7 @@ async function loadNavCredits() {
         if (data.status === 'success') {
             const creditDisplay = document.getElementById('nav-credits-display');
             if (creditDisplay) {
-                creditDisplay.textContent = data.credits_remaining + ' ⚡';
+                creditDisplay.textContent = (data.credits != null ? data.credits : (data.credits_remaining != null ? data.credits_remaining : 0)) + ' ⚡';
             }
         }
     } catch (error) {

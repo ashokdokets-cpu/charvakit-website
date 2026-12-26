@@ -625,7 +625,7 @@ p, h1, h2, h3, h4, h5, h6, li, span, a {
     pointer-events: none;
 }
 .as-hero h1 { color: #fff; font-size: 2rem; margin-bottom: 0.75rem; font-weight: 800; }
-.as-hero p { color: rgba(255,255,255,0.95); font-size: 1.05rem; margin-bottom: 0; max-width: 720px; }
+.as-hero p { color: rgba(255,255,255,0.95); font-size: 1.05rem; margin-bottom: 0; max-width: 720px; margin-left: auto; margin-right: auto; }
 
 /* ---------- Cards (result pages) ---------- */
 .as-card {
