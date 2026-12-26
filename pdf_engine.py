@@ -12,6 +12,24 @@ from fpdf import FPDF
 # ============================================================
 # Font paths (shipped with the repo)
 # ============================================================
+# SESSION 177: fix mojibake (UTF-8 bytes decoded as latin-1, then re-encoded)
+# Reverses double-encoding like "ÃƒÂ¢" back to clean UTF-8.
+def _fix_mojibake(s):
+    """Reverse double-encoded UTF-8 → Latin-1 → UTF-8 if detected."""
+    if not s or not isinstance(s, str):
+        return s or ""
+    # Heuristic: mojibake from UTF-8→latin-1 always contains one of these
+    if not any(ch in s for ch in ("Ã", "Â", "â€", "Ð", "Ñ")):
+        return s
+    # Try one, two, or three passes of latin-1 → utf-8 (depends how deep the corruption is)
+    for _ in range(4):
+        try:
+            s = s.encode("latin-1").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            break
+    return s
+
+
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "fonts")
 FONT_REGULAR = os.path.join(FONT_DIR, "DejaVuSans.ttf")
 FONT_BOLD = os.path.join(FONT_DIR, "DejaVuSans-Bold.ttf")
@@ -523,7 +541,7 @@ def render_readiness_certificate_pdf(cert: Dict, report_type: str = "readiness")
     pdf.cell(W, 6, "This certifies that", align="C")
 
     # --- Candidate name ---
-    name = str(cert.get("candidate_display") or "Verified Candidate")
+    name = _fix_mojibake(str(cert.get("candidate_display") or "Verified Candidate"))
     pdf.set_xy(0, 102)
     pdf.set_font("DejaVu", "B", size=26)
     pdf.set_text_color(*TEAL)
@@ -542,7 +560,7 @@ def render_readiness_certificate_pdf(cert: Dict, report_type: str = "readiness")
     pdf.cell(W, 6, _branding_demonstrate, align="C")
 
     # --- Role ---
-    role = str(cert.get("role") or "")
+    role = _fix_mojibake(str(cert.get("role") or ""))
     pdf.set_xy(0, 132)
     pdf.set_font("DejaVu", "B", size=16)
     pdf.set_text_color(*INK)
@@ -583,7 +601,7 @@ def render_readiness_certificate_pdf(cert: Dict, report_type: str = "readiness")
     pdf.set_xy(0, by + badge_h + 4)
     pdf.set_font("DejaVu", size=10)
     pdf.set_text_color(*INK)
-    pdf.cell(W, 6, str(cert.get("verdict") or ""), align="C")
+    pdf.cell(W, 6, _fix_mojibake(str(cert.get("verdict") or "")), align="C")
 
     # --- Secondary metrics row ---
     pdf.set_xy(0, by + badge_h + 12)
