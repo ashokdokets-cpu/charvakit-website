@@ -26933,3 +26933,45 @@ async def api_tools_ats_score(request: Request):
     result = compute_ats_score(resume_text, jd_text)
     return JSONResponse({"status": "success", **result})
 
+
+@app.get("/student/skill-matrix/pdf")
+async def student_skill_matrix_pdf(request: Request):
+    """Skill Matrix PDF export (Session 175). Read-only, streams PDF."""
+    import auth_utils
+    from skill_matrix_engine import compute_skill_matrix
+    from fastapi.responses import Response as FastAPIResponse, RedirectResponse
+    from datetime import datetime as _dt
+
+    student = auth_utils.get_student_from_session(request)
+    if not student:
+        return RedirectResponse("/login?next=/student/skill-matrix/pdf", 302)
+
+    email = (student.get("email") or "").strip().lower()
+    data = compute_skill_matrix(email)
+
+    try:
+        from pdf_engine import render_skill_matrix_pdf
+        pdf_bytes = render_skill_matrix_pdf({
+            "student_email": email,
+            "student_name": student.get("name") or email.split("@")[0],
+            "matrix": data.get("matrix") or [],
+            "swot": data.get("swot") or {},
+            "stats": data.get("stats") or {},
+            "empty": data.get("empty", False),
+            "generated_at": _dt.now().strftime("%d %b %Y, %H:%M"),
+        })
+    except Exception as e:
+        import logging
+        logging.getLogger("charvakit").error(f"Skill matrix PDF render failed: {e}")
+        return FastAPIResponse(content=b"PDF generation failed", status_code=500)
+
+    fname = "Charvak-SkillMatrix-" + email.split("@")[0] + "-" + _dt.now().strftime("%Y%m%d") + ".pdf"
+    return FastAPIResponse(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{fname}"',
+            "Cache-Control": "private, max-age=600",
+        },
+    )
+

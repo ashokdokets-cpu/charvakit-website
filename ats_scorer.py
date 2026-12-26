@@ -17,21 +17,41 @@ ACTION_VERBS = {
     "built","designed","developed","implemented","led","managed","created","improved",
     "reduced","increased","optimized","automated","launched","delivered","architected",
     "migrated","integrated","deployed","maintained","tested","debugged","mentored",
-    "collaborated","owned","shipped","scaled","refactored","analyzed","researched"
+    "collaborated","owned","shipped","scaled","refactored","analyzed","researched",
+    # SESSION 175b: Hindi action verbs (past/perfective + common forms)
+    "बनाया","बनाई","बनाए","बनाया","डिज़ाइन","डिजाइन","विकसित","लागू","किया","की","किए",
+    "नेतृत्व","प्रबंधित","प्रबंधन","सुधार","सुधारा","सुधारी","कम","बढ़ाया","बढ़ाई",
+    "ऑप्टिमाइज़","स्वचालित","लॉन्च","डिलीवर","आर्किटेक्ट","माइग्रेट","एकीकृत",
+    "तैनात","बनाए रखा","परीक्षण","परीक्षित","डिबग","मार्गदर्शन","सहयोग","स्वामित्व",
+    "विश्लेषण","शोध","लागू किया","जोड़ा","घटाया","स्केल","रिफैक्टर",
+    # Common tech-English verbs (Latin) already in the set — keep them
 }
 IMPACT_PATTERNS = [
     r'\b\d+(\.\d+)?%',           # 35%
     r'\b\d{2,}\+?\s*(users|clients|customers|students|requests|ms|s|x)\b',
     r'\b₹\s?\d', r'\$\s?\d', r'\bRs\.?\s?\d',
     r'\b(increased|reduced|improved|cut|saved)\b',
+    # SESSION 175b: Hindi impact words
+    r'(बढ़ाया|बढ़ाई|बढ़ा|कम किया|कम की|सुधारा|सुधारी|बचाया|बचाई)',
+    r'(का समय|से समय|में वृद्धि|में कमी)',
 ]
 
 SECTION_HINTS = {
-    "experience": ["experience", "employment", "work history", "professional"],
-    "education":  ["education", "academic", "degree", "university", "college"],
-    "skills":     ["skills", "technical skills", "technologies", "competencies"],
-    "projects":   ["projects", "portfolio"],
-    "summary":    ["summary", "objective", "profile", "about"],
+    "experience": ["experience", "employment", "work history", "professional",
+                   # SESSION 175b: Hindi
+                   "अनुभव", "कार्य अनुभव", "नौकरी", "पेशा"],
+    "education":  ["education", "academic", "degree", "university", "college",
+                   # SESSION 175b: Hindi
+                   "शिक्षा", "शैक्षिक", "डिग्री", "विश्वविद्यालय", "कॉलेज", "स्नातक"],
+    "skills":     ["skills", "technical skills", "technologies", "competencies",
+                   # SESSION 175b: Hindi
+                   "कौशल", "तकनीकी कौशल", "प्रौद्योगिकी", "दक्षता", "योग्यता"],
+    "projects":   ["projects", "portfolio",
+                   # SESSION 175b: Hindi
+                   "परियोजनाएं", "प्रोजेक्ट", "पोर्टफोलियो"],
+    "summary":    ["summary", "objective", "profile", "about",
+                   # SESSION 175b: Hindi
+                   "सारांश", "उद्देश्य", "प्रोफ़ाइल", "प्रोफाइल", "परिचय", "बारे में"],
 }
 
 STOPWORDS = set("""
@@ -40,9 +60,35 @@ this that these those you your we our they their it its will would can could sho
 have has had do does did not no yes into over under about more most other some such
 """.split())
 
+# SESSION 175: Unicode script ranges for Indian languages
+# Devanagari: U+0900–U+097F (Hindi, Marathi, Sanskrit)
+# Telugu: U+0C00–U+0C7F
+# Tamil: U+0B80–U+0BFF
+# Kannada: U+0C80–U+0CFF
+# Malayalam: U+0D00–U+0D7F
+_INDIC_RANGES = r"\u0900-\u097F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF\u0D00-\u0D7F"
+
+# Token regex now captures: Latin words OR Indic-script runs OR mixed
+_TOKEN_RE = re.compile(
+    r"[" + _INDIC_RANGES + r"]{2,}"          # Indic script runs (2+ chars)
+    r"|[a-zA-Z][" + _INDIC_RANGES + r"a-zA-Z0-9+#.\-]{1,}"  # Latin-start, may include Indic
+    r"|[a-zA-Z]{2,}"                          # plain Latin words
+)
+
 def _tokens(text):
-    return [t for t in re.findall(r"[a-zA-Z][a-zA-Z0-9+#.\-]{1,}", (text or "").lower())
-            if t not in STOPWORDS and len(t) > 1]
+    """Extract tokens from text — supports Latin + 5 Indian scripts (Session 175)."""
+    raw = _TOKEN_RE.findall((text or "").lower())
+    # Dedupe case-insensitively for Latin; keep Indic as-is (no case)
+    out = []
+    seen = set()
+    for t in raw:
+        key = t.lower() if t.isascii() else t
+        if key in STOPWORDS or len(t) < 2:
+            continue
+        if key not in seen:
+            seen.add(key)
+            out.append(t)
+    return out
 
 def _section_present(resume_lower, keys):
     return any(k in resume_lower for k in keys)

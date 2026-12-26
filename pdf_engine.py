@@ -1255,3 +1255,216 @@ def render_dean_report_pdf(data: dict) -> bytes:
     if isinstance(_out, (bytes, bytearray)):
         return bytes(_out)
     return _out.encode("latin-1")
+
+def render_skill_matrix_pdf(data: Dict) -> bytes:
+    """
+    Render the Skill Matrix + SWOT dashboard as a branded PDF.
+
+    data = {
+        "student_email": str,
+        "student_name": str,
+        "matrix": [{"skill": str, "score": int, "band": str, "source": str, "detail": str}, ...],
+        "swot": {"strengths": [...], "weaknesses": [...], "opportunities": [...]},
+        "stats": {"certs": int, "assessments": int, "coding_submissions": int},
+        "empty": bool,
+        "generated_at": str,
+    }
+
+    Layout:
+      - Cover page with student name + "Skill Matrix & SWOT Analysis"
+      - Page 1: Stats strip, Skill Matrix table (skill | source | score | band), SWOT (3 cards)
+      - Page 2: CTA + signature footer
+    """
+    student_name = (data.get("student_name") or "Student").strip()
+    student_email = (data.get("student_email") or "").strip()
+    generated_at = (data.get("generated_at") or "")
+    matrix = data.get("matrix") or []
+    swot = data.get("swot") or {}
+    stats = data.get("stats") or {}
+    empty = bool(data.get("empty"))
+
+    pdf = CharvakReportPDF(
+        report_title="Skill Matrix & SWOT Analysis",
+        user_email=student_email or None,
+    )
+    pdf.cover_page(
+        subtitle=f"Prepared for {student_name}",
+        generated_at=generated_at,
+        report_id="SKILL-MATRIX",
+    )
+
+    # ── PAGE 1: OVERVIEW + MATRIX + SWOT ─────────────────────────────
+    pdf.add_page()
+    pdf.set_x(pdf.l_margin)  # SESSION 175b fix: start of page
+
+    pdf.set_font("DejaVu", "B", 16)
+    pdf.set_text_color(15, 23, 42)  # slate-900
+    pdf.cell(0, 10, "Skill Matrix Overview", ln=True)
+    pdf.ln(2)
+
+    # Stats strip — 4 boxes in a row
+    pdf.set_font("DejaVu", "", 9)
+    pdf.set_text_color(100, 100, 100)
+    stats_items = [
+        ("Skills tracked", str(len(matrix))),
+        ("Certifications", str(stats.get("certs", 0))),
+        ("Assessments", str(stats.get("assessments", 0))),
+        ("Coding submissions", str(stats.get("coding_submissions", 0))),
+    ]
+    col_w = 190 / 4
+    for i, (label, value) in enumerate(stats_items):
+        x_before = pdf.get_x()
+        y_before = pdf.get_y()
+        # Label
+        pdf.set_xy(x_before + i * col_w, y_before)
+        pdf.set_font("DejaVu", "", 8)
+        pdf.set_text_color(120, 120, 120)
+        pdf.cell(col_w - 4, 5, label.upper(), align="L")
+        # Value
+        pdf.set_xy(x_before + i * col_w, y_before + 5)
+        pdf.set_font("DejaVu", "B", 16)
+        pdf.set_text_color(15, 23, 42)
+        pdf.cell(col_w - 4, 10, value, align="L")
+    pdf.ln(16)
+    pdf.set_x(pdf.l_margin)  # SESSION 175b fix: reset X after absolute-positioned stats strip
+
+    pdf.divider()
+
+    # ── EMPTY STATE ───────────────────────────────────────────────────
+    if empty or not matrix:
+        pdf.ln(6)
+        pdf.set_font("DejaVu", "", 11)
+        pdf.set_text_color(60, 60, 60)
+        pdf.multi_cell(0, 6,
+            "Your Skill Matrix is currently empty. Take a free Charvak assessment, "
+            "start coding practice, or verify a certification to build your skill profile.")
+        pdf.ln(4)
+        pdf.set_font("DejaVu", "B", 10)
+        pdf.set_text_color(14, 165, 233)
+        pdf.cell(0, 6, "Next steps:  https://www.charvakit.com/ai-assessment", ln=True)
+    else:
+        # ── MATRIX TABLE ──────────────────────────────────────────────
+        pdf.set_font("DejaVu", "B", 12)
+        pdf.set_text_color(15, 23, 42)
+        pdf.cell(0, 8, "Skill Matrix", ln=True)
+        pdf.ln(1)
+
+        # Table header
+        col_skill, col_source, col_score, col_band = 85, 40, 30, 35
+        pdf.set_font("DejaVu", "B", 9)
+        pdf.set_fill_color(241, 245, 249)  # slate-100
+        pdf.set_text_color(71, 85, 105)  # slate-600
+        pdf.cell(col_skill, 7, "SKILL", border="B", fill=True, align="L")
+        pdf.cell(col_source, 7, "SOURCE", border="B", fill=True, align="L")
+        pdf.cell(col_score, 7, "SCORE", border="B", fill=True, align="C")
+        pdf.cell(col_band, 7, "BAND", border="B", fill=True, align="C")
+        pdf.ln(7)
+
+        # Table rows
+        pdf.set_font("DejaVu", "", 9)
+        for row in matrix:
+            skill = str(row.get("skill") or "")
+            source = str(row.get("source") or "")
+            score = int(row.get("score") or 0)
+            band = str(row.get("band") or "")
+
+            # Truncate skill name for table width
+            skill_disp = skill if len(skill) <= 42 else skill[:39] + "..."
+            source_disp = {"cert": "Certified", "assessment": "Assessment",
+                           "coding": "Coding"}.get(source, source)
+
+            # Color for score / band
+            if band == "strong" or score >= 80:
+                color = (22, 163, 74)      # green
+                band_lbl = "Strong"
+            elif band == "developing" or score >= 60:
+                color = (245, 158, 11)     # amber
+                band_lbl = "Developing"
+            else:
+                color = (220, 38, 38)      # red
+                band_lbl = "Weak"
+
+            pdf.set_text_color(15, 23, 42)
+            pdf.cell(col_skill, 6, skill_disp, border="B", align="L")
+            pdf.set_text_color(100, 100, 100)
+            pdf.cell(col_source, 6, source_disp, border="B", align="L")
+            pdf.set_text_color(*color)
+            pdf.set_font("DejaVu", "B", 9)
+            pdf.cell(col_score, 6, f"{score}%", border="B", align="C")
+            pdf.cell(col_band, 6, band_lbl, border="B", align="C")
+            pdf.set_font("DejaVu", "", 9)
+            pdf.ln(6)
+
+        pdf.ln(8)
+        pdf.divider()
+
+        # ── SWOT ──────────────────────────────────────────────────────
+        pdf.ln(4)
+        pdf.set_font("DejaVu", "B", 12)
+        pdf.set_text_color(15, 23, 42)
+        pdf.cell(0, 8, "SWOT Analysis", ln=True)
+        pdf.set_font("DejaVu", "", 8)
+        pdf.set_text_color(120, 120, 120)
+        pdf.cell(0, 5, "Auto-generated from your verified skills and target roles", ln=True)
+        pdf.ln(2)
+
+        def _swot_block(title, items, accent_color, bullets_from_key="skill", sub_from_key="detail"):
+            pdf.set_x(pdf.l_margin)
+            pdf.set_font("DejaVu", "B", 10)
+            pdf.set_text_color(*accent_color)
+            pdf.cell(0, 6, title, ln=True)
+            pdf.set_x(pdf.l_margin)
+            pdf.set_font("DejaVu", "", 9)
+            pdf.set_text_color(40, 40, 40)
+            if not items:
+                pdf.set_font("DejaVu", "I", 9)
+                pdf.set_text_color(120, 120, 120)
+                pdf.multi_cell(0, 5, "  (none yet)")
+            else:
+                for it in items:
+                    pdf.set_x(pdf.l_margin)  # SESSION 175b fix: reset X before each multi_cell
+                    if isinstance(it, dict):
+                        main = str(it.get(bullets_from_key) or "")
+                        sub = str(it.get(sub_from_key) or "")
+                        if sub:
+                            pdf.multi_cell(0, 5, f"  - {main}  |  {sub}")
+                        else:
+                            pdf.multi_cell(0, 5, f"  - {main}")
+                    else:
+                        pdf.multi_cell(0, 5, f"  - {it}")
+            pdf.ln(3)
+            pdf.set_x(pdf.l_margin)
+
+        _swot_block("STRENGTHS (score >= 80)", swot.get("strengths") or [], (22, 163, 74))
+        _swot_block("WEAKNESSES (score < 60)", swot.get("weaknesses") or [], (220, 38, 38))
+        _swot_block("OPPORTUNITIES (in-demand skills to add)", swot.get("opportunities") or [], (37, 99, 235))
+
+    # ── NEXT STEPS + FOOTER ─────────────────────────────────────────────
+    pdf.ln(6)
+    pdf.divider()
+    pdf.ln(4)
+    pdf.set_font("DejaVu", "B", 10)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(0, 6, "Recommended next steps", ln=True)
+    pdf.set_x(pdf.l_margin)  # SESSION 175b fix
+    pdf.set_font("DejaVu", "", 9)
+    pdf.set_text_color(60, 60, 60)
+    pdf.multi_cell(0, 5,
+        "  1. Take another assessment:  https://www.charvakit.com/ai-assessment")
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(0, 5,
+        "  2. Practice coding:  https://www.charvakit.com/coding-practice")
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(0, 5,
+        "  3. See matching jobs:  https://www.charvakit.com/job-hunter")
+    pdf.ln(6)
+    pdf.set_x(pdf.l_margin)  # SESSION 175b fix
+    pdf.set_font("DejaVu", "I", 8)
+    pdf.set_text_color(120, 120, 120)
+    pdf.multi_cell(0, 5,
+        "Generated by Charvak IT Consulting Pvt Ltd  |  hr@charvakit.com  |  +91 799 7871 701")
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(0, 5,
+        "Skills verified via Charvak Career Passport - certificate HMAC, public URL, employer-verifiable.")
+
+    return bytes(pdf.output())
