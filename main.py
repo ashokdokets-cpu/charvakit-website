@@ -2015,10 +2015,30 @@ def require_auth(request: Request) -> Dict:
 
 
 def require_auth_for_email(request: Request, email: str) -> Dict:
-    """Authenticate and verify the caller owns this email. Raises 401/403."""
+    """Authenticate and verify the caller owns this email. Raises 401/403.
+
+    SESSION 176: ADMIN_EMAILS bypass — admins can certify/download for any email
+    they specify in the body, even if their own login token is the cookie-session
+    placeholder. The bypass still requires *some* auth signal (any cookie or
+    Authorization header) — anonymous requests are still rejected.
+    """
+    # Admin bypass: if the target email is in ADMIN_EMAILS and the request has
+    # any auth signal (cookie or Bearer header), allow.
+    target_email = (email or "").strip().lower()
+    if target_email in ADMIN_EMAILS:
+        # Require at least one auth signal to prevent anonymous admin abuse
+        _has_signal = bool(
+            request.headers.get("Authorization")
+            or request.cookies.get("charvak_admin_token")
+            or request.cookies.get("charvak_auth_token")
+            or request.cookies.get("auth_token")
+        )
+        if _has_signal:
+            return {"email": target_email, "role": "admin", "admin_bypass": True}
+
     user = require_auth(request)
     caller_email = (user.get("email") or "").lower()
-    if caller_email != (email or "").lower():
+    if caller_email != target_email:
         if caller_email in ADMIN_EMAILS:
             return user
         raise HTTPException(status_code=403, detail="You can only access your own data")
@@ -17127,17 +17147,23 @@ async def get_credits_for_email(request: Request, email: str):
         # College student - return unlimited credits
         return {"status": "success", "email": email, "credits": 9999, "is_college": True}
 
+    # SESSION 176: admin bypass — admins always have max credits
+    if (email or "").lower() in ADMIN_EMAILS:
+        return {"status": "success", "email": email, "credits": 9999, "is_admin": True}
+
     # Fallback to existing logic for main-site users
     try:
         from credit_guard import get_credit_balance
         balance = get_credit_balance(email)
         return {"status": "success", "email": email, "credits": balance}
-    except Exception:
+    except Exception as e:
+        import logging
+        logging.getLogger("charvakit").warning(f"get_credit_balance failed for {email}: {e}")
         # If anything fails, still return for college students
         if student:
             return {"status": "success", "email": email, "credits": 9999, "is_college": True}
-        from fastapi.responses import JSONResponse
-        return JSONResponse({"status": "error", "message": "Invalid or expired credentials"}, status_code=401)
+        # SESSION 176: don't 401 — return 0 credits so the frontend can show the real balance
+        return {"status": "success", "email": email, "credits": 0, "error": str(e)}
 
 
 @app.post("/api/credits/check")

@@ -1059,9 +1059,12 @@ function checkLoginState() {
         })
         .then(function(d) {
             if (d && d.status === 'success' && d.user && d.user.email) {
-                // Hydrate localStorage from cookie session
-                localStorage.setItem('auth_token', 'cookie-session');
-                localStorage.setItem('charvak_token', 'cookie-session');
+                // SESSION 176: don't set placeholder "cookie-session" as Bearer — it
+                // confuses servers that decode JWTs. Leave auth_token empty so the
+                // browser only sends the charvak_auth_token cookie (which auth_utils
+                // and require_auth both read correctly).
+                localStorage.setItem('auth_token', '');
+                localStorage.setItem('charvak_token', '');
                 localStorage.setItem('userEmail', d.user.email);
                 localStorage.setItem('userName', d.user.name || d.user.email.split('@')[0]);
                 localStorage.setItem('userRole', d.user.role || 'candidate');
