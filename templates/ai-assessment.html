@@ -1299,17 +1299,23 @@ async function generateCertificate() {
     btn.disabled = true;
     btn.textContent = 'Generating certificate...';
     resultEl.innerHTML = '<div class="text-muted small">Computing your readiness score...</div>';
+
+    // SESSION 178: use /api/career-assessment/certify for career assessments (was /api/readiness/generate — wrong endpoint)
     try {
-        var r = await fetch('/api/readiness/generate', {
+        var r = await fetch('/api/career-assessment/certify', {
             method: 'POST',
             headers: _authHeaders(),
             body: JSON.stringify({
                 email: email,
-                assessment_id: a.assessment_id,
-                display_name: (localStorage.getItem('userName') || '')
+                assessment_id: a.assessment_id
             })
         });
-        if (r.status === 401) { window.location.href = '/login?next=/ai-assessment'; return; }
+        if (r.status === 401) {
+            // Don't redirect — show error and let user reload if needed
+            resultEl.innerHTML = '<div class="alert alert-warning">Session expired. Please reload the page and try again.</div>';
+            btn.disabled = false; btn.textContent = 'Get My Certificate';
+            return;
+        }
         if (r.status === 403) {
             resultEl.innerHTML = '<div class="alert alert-danger">You can only generate your own certificate.</div>';
             btn.disabled = false; btn.textContent = 'Get My Certificate'; return;
@@ -1320,7 +1326,13 @@ async function generateCertificate() {
             btn.disabled = false; btn.textContent = 'Get My Certificate';
             return;
         }
-        window.location.href = j.certificate_url || ('/readiness/' + j.certificate_id);
+        // Success — navigate to cert_url (or build it from cert_id)
+        var cert_url = j.cert_url || ('/career-certification/' + (j.cert_id || ''));
+        if (j.already_existed) {
+            // Certificate already exists — show green confirmation and navigate
+            resultEl.innerHTML = '<div class="alert alert-success">✅ Certificate ready! Redirecting...</div>';
+        }
+        window.location.href = cert_url;
     } catch (e) {
         resultEl.innerHTML = '<div class="alert alert-danger">Network error: ' + _esc(e.message) + '</div>';
         btn.disabled = false; btn.textContent = 'Get My Certificate';
