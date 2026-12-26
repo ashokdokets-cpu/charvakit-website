@@ -1289,7 +1289,56 @@ async function upgradeToStandard() {
 
 async function generateCertificate() {
     var a = window.__lastAssessment || _carCurrentAssessment;
-    if (!a || !a.assessment_id) { alert('No active assessment.'); return; }
+
+    // SESSION 178b: fallback — reconstruct assessment_id from URL param (aid) OR fetch from backend
+    if (!a || !a.assessment_id) {
+        // 1) Try URL param ?aid=CAR-...
+        var urlParams = new URLSearchParams(window.location.search);
+        var aidFromUrl = urlParams.get('aid') || urlParams.get('assessment_id');
+        if (aidFromUrl) {
+            a = { assessment_id: aidFromUrl };
+            console.log('[cert] using assessment_id from URL param:', aidFromUrl);
+        }
+    }
+
+    // 2) Still missing? Fetch the most recent career assessment from backend
+    if (!a || !a.assessment_id) {
+        try {
+            var emailForFetch = _email();
+            var tokenForFetch = localStorage.getItem('auth_token') || localStorage.getItem('charvak_token') || '';
+            if (!emailForFetch || !tokenForFetch) {
+                alert('Login required. Please reload and try again.');
+                return;
+            }
+            console.log('[cert] No in-memory assessment — fetching latest from /api/career-assessment/history/' + emailForFetch);
+            var histResp = await fetch('/api/career-assessment/history/' + encodeURIComponent(emailForFetch), {
+                headers: {'Authorization': 'Bearer ' + tokenForFetch}
+            });
+            if (histResp.ok) {
+                var histData = await histResp.json();
+                var items = histData.assessments || histData.history || histData.items || [];
+                // Pick the most recent completed assessment
+                var latest = null;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].status === 'completed' || items[i].completed_at) {
+                        latest = items[i];
+                        break;
+                    }
+                }
+                if (latest && latest.assessment_id) {
+                    a = { assessment_id: latest.assessment_id };
+                    console.log('[cert] resolved assessment_id from history:', latest.assessment_id);
+                }
+            }
+        } catch (e) {
+            console.warn('[cert] history fetch failed:', e);
+        }
+    }
+
+    if (!a || !a.assessment_id) {
+        alert('No active assessment. Please open your assessment result first, then click "Get My Certificate".');
+        return;
+    }
     var email = _email();
     var token = localStorage.getItem('auth_token') || localStorage.getItem('charvak_token') || '';
     if (!email || !token) { window.location.href = '/login?next=/ai-assessment'; return; }
