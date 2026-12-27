@@ -319,9 +319,20 @@ function renderList() {
     // cert-threshold-msg: show certification status for career assessments
     var _scoreForThreshold = (r.score != null) ? Number(r.score) : null;
     if (r.assessment_type !== 'career_certification' && r.assessment_type !== 'readiness_certificate' && r.assessment_type !== 'company_mock' && r.assessment_type !== 'mock_drive' && _scoreForThreshold !== null && _scoreForThreshold > 0) {
-      if (_scoreForThreshold >= 70) {
-        // Eligible for cert
-        html += '<div style="margin-top:6px;"><a class="btn btn-sm btn-primary" href="/ai-assessment">Get Certified</a> <span style="font-size:0.72rem;color:#065f46;font-weight:600;">Eligible</span></div>';
+      // SESSION 179: check if a career cert already exists for this role/level/industry
+      var _rDetails = r.details || {};
+      var _hasCareerCert = (MR.careerCerts || []).some(function(cc) {
+        return (cc.role || '').toLowerCase() === (_rDetails.role || '').toLowerCase()
+          && (cc.level || '').toLowerCase() === (_rDetails.level || '').toLowerCase()
+          && (cc.industry || '').toLowerCase() === (_rDetails.industry || '').toLowerCase();
+      });
+
+      if (_hasCareerCert) {
+        // Certificate already issued — show confirm message + link to Career Certs filter
+        html += '<div style="margin-top:6px;font-size:0.8rem;color:#065f46;font-weight:600;">✅ Certificate issued — see <a href="#" onclick="event.preventDefault(); setFilter(\'career_certification\'); return false;" style="color:#065f46;text-decoration:underline;">Career Certs</a> filter</div>';
+      } else if (_scoreForThreshold >= 70) {
+        // Eligible — no cert yet
+        html += '<div style="margin-top:6px;"><a class="btn btn-sm btn-primary" href="/my-certifications">Get Certified</a> <span style="font-size:0.72rem;color:#065f46;font-weight:600;">Eligible</span></div>';
       } else {
         // Below cert threshold
         var _gapForThreshold = 70 - _scoreForThreshold;
