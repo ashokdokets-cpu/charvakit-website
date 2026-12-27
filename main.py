@@ -17144,26 +17144,44 @@ async def get_credits_for_email(request: Request, email: str):
     import auth_utils
     student = auth_utils.get_student_from_session(request)
     if student and (student.get("email") or "").lower() == email.lower():
-        # College student - return unlimited credits
-        return {"status": "success", "email": email, "credits": 9999, "is_college": True}
+        return {
+            "status": "success", "email": email, "credits": 9999, "credits_remaining": 9999,
+            "total_used": 0, "total_credits_used": 0, "total_ai_calls": 0,
+            "plan": "college_pilot", "is_college": True,
+            "expires_at": None, "created_at": None,
+        }
 
-    # SESSION 176: admin bypass — admins always have max credits
     if (email or "").lower() in ADMIN_EMAILS:
-        return {"status": "success", "email": email, "credits": 9999, "is_admin": True}
+        return {
+            "status": "success", "email": email, "credits": 9999, "credits_remaining": 9999,
+            "total_used": 0, "total_credits_used": 0, "total_ai_calls": 0,
+            "plan": "admin", "is_admin": True,
+            "expires_at": None, "created_at": None,
+        }
 
-    # Fallback to existing logic for main-site users
     try:
-        from credit_guard import get_credit_balance
-        balance = get_credit_balance(email)
-        return {"status": "success", "email": email, "credits": balance}
+        result = ai_credit_engine.get_user_credits(email)
+        if result.get("status") == "success":
+            if "credits" not in result and "credits_remaining" in result:
+                result["credits"] = result["credits_remaining"]
+            if "total_used" not in result and "total_credits_used" in result:
+                result["total_used"] = result["total_credits_used"]
+            if "total_used" not in result:
+                result["total_used"] = 0
+            return result
+        return {"status": "success", "email": email, "credits": 0, "credits_remaining": 0, "total_used": 0, "plan": "free"}
     except Exception as e:
         import logging
-        logging.getLogger("charvakit").warning(f"get_credit_balance failed for {email}: {e}")
-        # If anything fails, still return for college students
+        logging.getLogger("charvakit").warning(f"get_user_credits failed for {email}: {e}")
         if student:
-            return {"status": "success", "email": email, "credits": 9999, "is_college": True}
-        # SESSION 176: don't 401 — return 0 credits so the frontend can show the real balance
-        return {"status": "success", "email": email, "credits": 0, "error": str(e)}
+            return {
+                "status": "success", "email": email, "credits": 9999, "credits_remaining": 9999,
+                "total_used": 0, "plan": "college_pilot", "is_college": True,
+            }
+        return {
+            "status": "success", "email": email, "credits": 0, "credits_remaining": 0,
+            "total_used": 0, "plan": "free", "error": str(e),
+        }
 
 
 @app.post("/api/credits/check")

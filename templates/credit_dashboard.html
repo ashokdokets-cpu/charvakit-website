@@ -161,10 +161,10 @@
             const creditsData = await creditsResponse.json();
             
             if (creditsData.status === 'success') {
-                document.getElementById('credits-remaining').textContent = creditsData.credits_remaining;
-                document.getElementById('total-used').textContent = creditsData.total_used;
-                document.getElementById('current-plan').textContent = creditsData.plan;
-                document.getElementById('member-since').textContent = new Date(creditsData.expires_at).toLocaleDateString();
+                document.getElementById('credits-remaining').textContent = (creditsData.credits_remaining != null ? creditsData.credits_remaining : (creditsData.credits != null ? creditsData.credits : '-'));
+                document.getElementById('total-used').textContent = (creditsData.total_used != null ? creditsData.total_used : (creditsData.total_credits_used != null ? creditsData.total_credits_used : 0));
+                document.getElementById('current-plan').textContent = creditsData.plan || 'free';
+                var _ms = creditsData.created_at || creditsData.expires_at; document.getElementById('member-since').textContent = _ms ? new Date(_ms).toLocaleDateString() : '—';
             }
             
             const usageResponse = await fetch(`/api/credits/usage/${userEmail}`, {
