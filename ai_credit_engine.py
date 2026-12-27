@@ -484,6 +484,32 @@ class AICreditEngine:
                 "feature": feature,
             }
 
+        # SESSION 179b: college student bypass — matches /api/credits/{email} behavior
+        # College students (rows in charvak_students) get unlimited credits, no DB deduction.
+        # This keeps the nav badge (9999) consistent with the credit guard behavior.
+        try:
+            from database import db as _db_bypass
+            _bconn = _db_bypass.get_connection()
+            _bcur = _bconn.cursor()
+            _bcur.execute(
+                "SELECT 1 FROM charvak_students WHERE LOWER(email) = LOWER(%s) LIMIT 1",
+                (email,)
+            )
+            _is_college_student = _bcur.fetchone() is not None
+            _bcur.close()
+            _bconn.close()
+            if _is_college_student:
+                logger.info(f"college_bypass: {email} feature={feature}")
+                return {
+                    "status": "success",
+                    "credits_deducted": 0,
+                    "credits_remaining": 9999,
+                    "college_bypass": True,
+                    "feature": feature,
+                }
+        except Exception as _bypass_err:
+            logger.warning(f"college_bypass check failed for {email}: {_bypass_err}")
+
         try:
             from database import db
             conn = db.get_connection()
