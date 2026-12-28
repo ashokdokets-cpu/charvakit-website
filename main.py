@@ -1084,7 +1084,10 @@ async def coaching_login_request(request: Request):
         
         # SESSION 180: print + logger.error — print goes to stdout (may be filtered),
         # logger.error always appears in Render logs with ERROR level.
-        print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
+        # SESSION 180c: write to stderr (always captured by Render) AND stdout
+import sys as _sys_boot
+print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, file=_sys_boot.stderr, flush=True)
+print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
         try:
             import logging as _log_mod
             _log_mod.getLogger("charvakit.coaching").error(
