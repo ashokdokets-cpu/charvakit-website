@@ -134,7 +134,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, FileResponse, JSO
 # ============================================================
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    force=True,  # SESSION 180e: override uvicorn's pre-configured root handlers
 )
 logger = logging.getLogger("charvakit")
 
@@ -1087,7 +1088,9 @@ async def coaching_login_request(request: Request):
         print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
         try:
             import logging as _log_mod
-            _log_mod.getLogger("charvakit.coaching").error(
+            _coach_logger = _log_mod.getLogger("charvakit.coaching")
+            _coach_logger.setLevel(_log_mod.INFO)
+            _coach_logger.error(
                 "[COACHING MAGIC LINK ALERT] %s -> %s", email, magic_url
             )
         except Exception:
