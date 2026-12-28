@@ -1075,7 +1075,7 @@ async def coaching_login_request(request: Request):
         )
         conn.commit()
         
-        print("[COACHING DEBUG] about to build magic_url, token created", flush=True)
+        import sys as _sys_dbg; _sys_dbg.stderr.write("[COACHING DEBUG] about to build magic_url, token created\n"); _sys_dbg.stderr.flush()
         # SESSION 180g: defensive magic_url construction — handle None slug/host
         try:
             _host_hdr = (request.headers.get("x-forwarded-host")
@@ -1086,14 +1086,14 @@ async def coaching_login_request(request: Request):
                        or "https")
             _slug = (center.get("slug") or "allen")
             magic_url = f"{_scheme}://{_host_hdr}/coaching/auth/{raw_token}?center={_slug}"
-            print(f"[COACHING MAGIC URL OK] {magic_url}", flush=True)
+            _sys_dbg.stderr.write(f"[COACHING MAGIC URL OK] {magic_url}\n"); _sys_dbg.stderr.flush()
         except Exception as _url_err:
             print(f"[COACHING MAGIC URL FAILED] {_url_err}", flush=True)
             magic_url = f"https://www.charvakit.com/coaching/auth/{raw_token}?center=allen"
         
         # SESSION 180: print + logger.error — print goes to stdout (may be filtered),
         # logger.error always appears in Render logs with ERROR level.
-        print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
+        import sys as _sys_dbg2; _sys_dbg2.stderr.write(f"[COACHING MAGIC LINK] {email} -> {magic_url}\n"); _sys_dbg2.stderr.flush()
         # SESSION 180g: direct logger.error — no try/except so failures surface
         import logging as _log_mod
         _coach_logger = _log_mod.getLogger("charvakit.coaching")
