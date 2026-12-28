@@ -1075,26 +1075,30 @@ async def coaching_login_request(request: Request):
         )
         conn.commit()
         
-        host = (request.headers.get("x-forwarded-host")
-                or request.headers.get("host")
-                or (center["slug"] + ".charvakit.com"))
-        scheme = (request.headers.get("x-forwarded-proto")
-                  or request.url.scheme
-                  or "https")
-        magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token + "?center=" + center["slug"]
+        print("[COACHING DEBUG] about to build magic_url, token created", flush=True)
+        # SESSION 180g: defensive magic_url construction — handle None slug/host
+        try:
+            _host_hdr = (request.headers.get("x-forwarded-host")
+                         or request.headers.get("host")
+                         or "www.charvakit.com")
+            _scheme = (request.headers.get("x-forwarded-proto")
+                       or request.url.scheme
+                       or "https")
+            _slug = (center.get("slug") or "allen")
+            magic_url = f"{_scheme}://{_host_hdr}/coaching/auth/{raw_token}?center={_slug}"
+            print(f"[COACHING MAGIC URL OK] {magic_url}", flush=True)
+        except Exception as _url_err:
+            print(f"[COACHING MAGIC URL FAILED] {_url_err}", flush=True)
+            magic_url = f"https://www.charvakit.com/coaching/auth/{raw_token}?center=allen"
         
         # SESSION 180: print + logger.error — print goes to stdout (may be filtered),
         # logger.error always appears in Render logs with ERROR level.
         print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
-        try:
-            import logging as _log_mod
-            _coach_logger = _log_mod.getLogger("charvakit.coaching")
-            _coach_logger.setLevel(_log_mod.INFO)
-            _coach_logger.error(
-                "[COACHING MAGIC LINK ALERT] %s -> %s", email, magic_url
-            )
-        except Exception:
-            pass
+        # SESSION 180g: direct logger.error — no try/except so failures surface
+        import logging as _log_mod
+        _coach_logger = _log_mod.getLogger("charvakit.coaching")
+        _coach_logger.setLevel(_log_mod.INFO)
+        _coach_logger.error("[COACHING MAGIC LINK ALERT] %s -> %s", email, magic_url)
 
         # SESSION 163: Send magic link email via EmailEngine
         try:
