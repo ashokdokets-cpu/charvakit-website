@@ -1082,7 +1082,16 @@ async def coaching_login_request(request: Request):
                   or "https")
         magic_url = scheme + "://" + host + "/coaching/auth/" + raw_token + "?center=" + center["slug"]
         
+        # SESSION 180: print + logger.error — print goes to stdout (may be filtered),
+        # logger.error always appears in Render logs with ERROR level.
         print("[COACHING MAGIC LINK] " + email + " -> " + magic_url, flush=True)
+        try:
+            import logging as _log_mod
+            _log_mod.getLogger("charvakit.coaching").error(
+                "[COACHING MAGIC LINK ALERT] %s -> %s", email, magic_url
+            )
+        except Exception:
+            pass
 
         # SESSION 163: Send magic link email via EmailEngine
         try:
